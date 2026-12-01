@@ -20,6 +20,6 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Run unit tests
-        run: bash mvnw -B -ntp '-Dtest=*Test' test
+        run: bash ./mvnw -B -ntp '-Dtest=*Test' test
       - name: Package application
-        run: bash mvnw -B -ntp -DskipTests package
+        run: bash ./mvnw -B -ntp -DskipTests package
