@@ -173,7 +173,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.emptyList());
         
         // Mock distance service with realistic data
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
         
         // Mock timezone service - realistic for Vietnam addresses
@@ -290,7 +290,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.emptyList());
         
         // Mock distance service with realistic data
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
         
         // Mock timezone service - realistic for Vietnam addresses
@@ -387,7 +387,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.emptyList());
         
         // Mock distance service with realistic data
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
             
         // Mock timezone service - realistic for Vietnam addresses
@@ -483,7 +483,7 @@ public class AvailabilityFinderServiceTest {
         when(timeZoneService.getTimezoneFromAddress(customerLocation)).thenReturn(customerTimezone);
         
         // Mock distance service
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
         
         // Mock cooking time calculation using Mockito.any() to avoid strict stubbing issues
@@ -597,7 +597,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.singletonList(bookingDetail));
         
         // Mock distance service
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock timezone service
@@ -708,7 +708,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.singletonList(bookingDetail));
         
         // Mock distance service with realistic data
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
         
         // Mock timezone service - realistic for Vietnam addresses
@@ -821,7 +821,7 @@ public class AvailabilityFinderServiceTest {
                 .thenReturn(Collections.emptyList());
         
         // Mock distance service with long travel time
-        when(distanceService.calculateDistanceAndTime(chef.getAddress(), customerLocation))
+        when(distanceService.calculateDistanceAndTime(chef, customerLocation, null))
                 .thenReturn(distanceResponse);
         
         // Mock timezone service - both in Vietnam
@@ -951,7 +951,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service
@@ -1042,7 +1042,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service for dish lists
@@ -1118,7 +1118,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service - needed before schedule check
@@ -1181,7 +1181,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service - needed before schedule check
@@ -1304,7 +1304,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service - needed before schedule check
@@ -1410,7 +1410,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(2.5));
         distanceResponse.setDurationHours(BigDecimal.valueOf(0.25));
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service - needed before schedule check
@@ -1505,7 +1505,7 @@ public class AvailabilityFinderServiceTest {
         DistanceResponse distanceResponse = new DistanceResponse();
         distanceResponse.setDistanceKm(BigDecimal.valueOf(50.0));
         distanceResponse.setDurationHours(BigDecimal.valueOf(1.5)); // 1.5 hours travel time
-        when(distanceService.calculateDistanceAndTime(anyString(), anyString()))
+        when(distanceService.calculateDistanceAndTime(any(Chef.class), anyString(), isNull()))
                 .thenReturn(distanceResponse);
         
         // Mock calculate service - needed before schedule check

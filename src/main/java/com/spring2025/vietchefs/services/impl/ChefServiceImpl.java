@@ -12,8 +12,8 @@ import com.spring2025.vietchefs.services.ChefService;
 import com.spring2025.vietchefs.services.ReviewService;
 import com.spring2025.vietchefs.services.WalletService;
 import com.spring2025.vietchefs.utils.AppConstants;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,33 +30,21 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ChefServiceImpl implements ChefService {
-    @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private RoleRepository roleRepository;
-    @Autowired
-    private WalletService walletService;
-    @Autowired
-    private WalletRepository walletRepository;
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
-    @Autowired
-    private DistanceService distanceService;
-    @Autowired
-    private NotificationService notificationService;
-    @Autowired
-    private CalculateService calculateService;
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private EmailVerificationService emailVerificationService;
-    @Autowired
-    private ReviewService reviewService;
+    private final ModelMapper modelMapper;
+    private final ChefRepository chefRepository;
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final WalletService walletService;
+    private final WalletRepository walletRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
+    private final GeoapifyService geoapify;
+    private final NotificationService notificationService;
+    private final CalculateService calculateService;
+    private final BookingRepository bookingRepository;
+    private final EmailVerificationService emailVerificationService;
+    private final ReviewService reviewService;
 
     @Override
     public ChefDto createChef(ChefDto chefDto) {
@@ -79,13 +67,10 @@ public class ChefServiceImpl implements ChefService {
         chef.setUser(user);
         chef.setBio(chefDto.getBio());
         chef.setDescription(chefDto.getDescription());
-        chef.setAddress(chefDto.getAddress());
         chef.setCountry(chefDto.getCountry());
         chef.setPrice(chefDto.getPrice());
         chef.setStatus(chefDto.getStatus() != null ? chefDto.getStatus() : "active");
-        double[] latLng = distanceService.getLatLngFromAddress(chefDto.getAddress());
-        chef.setLatitude(latLng[0]);
-        chef.setLongitude(latLng[1]);
+        locateChef(chef, chefDto.getAddress(), null, null);
         chef = chefRepository.save(chef);
 
         return modelMapper.map(chefRepository.save(chef), ChefDto.class);
@@ -155,10 +140,7 @@ public class ChefServiceImpl implements ChefService {
         chef.setCountry(requestDto.getCountry());
         chef.setPrice(requestDto.getPrice() != null ? requestDto.getPrice() : BigDecimal.valueOf(10));
         chef.setMaxServingSize(requestDto.getMaxServingSize() != null ? requestDto.getMaxServingSize() : 10);
-        chef.setAddress(requestDto.getAddress());
-        double[] latLng = distanceService.getLatLngFromAddress(requestDto.getAddress());
-        chef.setLatitude(latLng[0]);
-        chef.setLongitude(latLng[1]);
+        locateChef(chef, requestDto.getAddress(), requestDto.getLatitude(), requestDto.getLongitude());
         chef.setStatus("PENDING");
         chef.setIsDeleted(false);
 
@@ -397,12 +379,7 @@ public class ChefServiceImpl implements ChefService {
 
         if (requestDto.getBio() != null) chef.setBio(requestDto.getBio());
         if (requestDto.getDescription() != null) chef.setDescription(requestDto.getDescription());
-        if (requestDto.getAddress() != null) {
-            chef.setAddress(requestDto.getAddress());
-            double[] latLng = distanceService.getLatLngFromAddress(requestDto.getAddress());
-            chef.setLatitude(latLng[0]);
-            chef.setLongitude(latLng[1]);
-        }
+        updateChefLocation(chef, requestDto);
         if (requestDto.getPrice() != null) chef.setPrice(requestDto.getPrice());
         if (requestDto.getMaxServingSize() != null) chef.setMaxServingSize(requestDto.getMaxServingSize());
         if (requestDto.getSpecialization() != null) chef.setSpecialization(requestDto.getSpecialization());
@@ -424,21 +401,33 @@ public class ChefServiceImpl implements ChefService {
 
         if (requestDto.getBio() != null) chef.setBio(requestDto.getBio());
         if (requestDto.getDescription() != null) chef.setDescription(requestDto.getDescription());
-        if (requestDto.getAddress() != null) {
-            chef.setAddress(requestDto.getAddress());
-            double[] latLng = distanceService.getLatLngFromAddress(requestDto.getAddress());
-            chef.setLatitude(latLng[0]);
-            chef.setLongitude(latLng[1]);
-        }
+        updateChefLocation(chef, requestDto);
+        if (requestDto.getCountry() != null) chef.setCountry(requestDto.getCountry());
         if (requestDto.getPrice() != null) chef.setPrice(requestDto.getPrice());
         if (requestDto.getMaxServingSize() != null) chef.setMaxServingSize(requestDto.getMaxServingSize());
         if (requestDto.getSpecialization() != null) chef.setSpecialization(requestDto.getSpecialization());
         if (requestDto.getYearsOfExperience() != null) chef.setYearsOfExperience(requestDto.getYearsOfExperience());
         if (requestDto.getCertification() != null) chef.setCertification(requestDto.getCertification());
 
-        chefRepository.save(chef);
-        chefRepository.save(chef);
-        return modelMapper.map(chef, ChefResponseDto.class);
+        return modelMapper.map(chefRepository.save(chef), ChefResponseDto.class);
+    }
+
+    private void updateChefLocation(Chef chef, ChefRequestDto request) {
+        if (request.getAddress() != null || request.getLatitude() != null || request.getLongitude() != null) {
+            String address = request.getAddress() != null ? request.getAddress() : chef.getAddress();
+            locateChef(chef, address, request.getLatitude(), request.getLongitude());
+        }
+    }
+
+    private void locateChef(Chef chef, String address, Double latitude, Double longitude) {
+        if (address == null || address.isBlank() || address.strip().length() > 255) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Vui lòng nhập địa chỉ hợp lệ, tối đa 255 ký tự.");
+        }
+        var coordinates = geoapify.resolveCoordinates(address, latitude, longitude);
+        chef.setAddress(address.strip());
+        chef.setLatitude(coordinates.latitude());
+        chef.setLongitude(coordinates.longitude());
+        chef.setCoordinatesResolved(coordinates.isValid());
     }
 
     @Override

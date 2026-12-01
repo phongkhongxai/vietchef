@@ -10,9 +10,9 @@ import com.spring2025.vietchefs.repositories.ChefRepository;
 import com.spring2025.vietchefs.repositories.PackageRepository;
 import com.spring2025.vietchefs.services.PackageService;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.hibernate.Hibernate;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -23,13 +23,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class PackageServiceImpl implements PackageService {
-    @Autowired
-    private PackageRepository packageRepository;
-    @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private ChefRepository chefRepository;
+    private final PackageRepository packageRepository;
+    private final ModelMapper modelMapper;
+    private final ChefRepository chefRepository;
     @Override
     public PackageResponseDto createPackage(PackageRequestDto packageRequest) {
         Package newPackage = modelMapper.map(packageRequest, Package.class);

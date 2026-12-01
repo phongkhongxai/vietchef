@@ -2,7 +2,7 @@ package com.spring2025.vietchefs.services.impl;
 
 import com.spring2025.vietchefs.services.AdvancedAnalyticsService;
 import com.spring2025.vietchefs.services.ExportService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -13,10 +13,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 @Service
+@RequiredArgsConstructor
 public class ExportServiceImpl implements ExportService {
 
-    @Autowired
-    private AdvancedAnalyticsService advancedAnalyticsService;
+    private final AdvancedAnalyticsService advancedAnalyticsService;
 
     @Override
     public Resource exportAdminStatisticsToPdf(LocalDate startDate, LocalDate endDate) {

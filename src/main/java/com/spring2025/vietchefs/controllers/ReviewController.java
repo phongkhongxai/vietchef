@@ -31,8 +31,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1")
 public class ReviewController {
 
@@ -64,26 +65,6 @@ public class ReviewController {
     private final ChefService chefService;
     private final RoleService roleService;
     private final ContentFilterService contentFilterService;
-
-    @Autowired
-    public ReviewController(
-            ReviewService reviewService,
-            ReviewCriteriaService reviewCriteriaService,
-            ReviewReplyService reviewReplyService,
-            ReviewReactionService reviewReactionService,
-            UserService userService,
-            ChefService chefService,
-            RoleService roleService,
-            ContentFilterService contentFilterService) {
-        this.reviewService = reviewService;
-        this.reviewCriteriaService = reviewCriteriaService;
-        this.reviewReplyService = reviewReplyService;
-        this.reviewReactionService = reviewReactionService;
-        this.userService = userService;
-        this.chefService = chefService;
-        this.roleService = roleService;
-        this.contentFilterService = contentFilterService;
-    }
 
     // Get current authenticated user
     private UserDto getCurrentUser() {

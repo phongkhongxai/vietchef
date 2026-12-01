@@ -13,7 +13,7 @@ import com.spring2025.vietchefs.services.ReviewCriteriaService;
 import com.spring2025.vietchefs.services.ReviewReactionService;
 import com.spring2025.vietchefs.services.ReviewService;
 import com.spring2025.vietchefs.services.ContentFilterService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
@@ -45,30 +46,6 @@ public class ReviewServiceImpl implements ReviewService {
     private final ImageRepository imageRepository;
     private final ImageService imageService;
     private final ContentFilterService contentFilterService;
-
-    @Autowired
-    public ReviewServiceImpl(
-            ReviewRepository reviewRepository,
-            ReviewDetailRepository reviewDetailRepository,
-            ReviewCriteriaService reviewCriteriaService,
-            ReviewReactionService reviewReactionService,
-            BookingRepository bookingRepository,
-            UserRepository userRepository,
-            ChefRepository chefRepository,
-            ImageRepository imageRepository,
-            ImageService imageService,
-            ContentFilterService contentFilterService) {
-        this.reviewRepository = reviewRepository;
-        this.reviewDetailRepository = reviewDetailRepository;
-        this.reviewCriteriaService = reviewCriteriaService;
-        this.reviewReactionService = reviewReactionService;
-        this.bookingRepository = bookingRepository;
-        this.userRepository = userRepository;
-        this.chefRepository = chefRepository;
-        this.imageRepository = imageRepository;
-        this.imageService = imageService;
-        this.contentFilterService = contentFilterService;
-    }
 
     @Override
     public ReviewResponse getReviewById(Long id) {

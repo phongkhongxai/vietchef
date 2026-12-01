@@ -24,11 +24,18 @@ public class AzureBlobStorageService {
 
     public AzureBlobStorageService(@Value("${azure.storage.connection-string}") String connectionString,
                                    @Value("${azure.storage.container-name}") String containerName) {
+        if (connectionString.isBlank() || containerName.isBlank()) {
+            this.blobContainerClient = null;
+            return;
+        }
         BlobServiceClient blobServiceClient = new BlobServiceClientBuilder().connectionString(connectionString).buildClient();
         this.blobContainerClient = blobServiceClient.getBlobContainerClient(containerName);
     }
 
     public String uploadFile(MultipartFile file) throws IOException {
+        if (blobContainerClient == null) {
+            throw new VchefApiException(HttpStatus.SERVICE_UNAVAILABLE, "Azure Blob Storage is not configured.");
+        }
         try {
             // Generate a unique file name with a random UUID
             String fileName = UUID.randomUUID() + "-" + file.getOriginalFilename();

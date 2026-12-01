@@ -7,7 +7,7 @@ import com.spring2025.vietchefs.repositories.BookingDetailRepository;
 import com.spring2025.vietchefs.repositories.BookingRepository;
 import com.spring2025.vietchefs.repositories.ChefRepository;
 import com.spring2025.vietchefs.services.BookingConflictService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
@@ -17,19 +17,17 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class BookingConflictServiceImpl implements BookingConflictService {
 
     private static final List<String> NOT_ACTIVE_BOOKING_STATUSES = List.of("OVERDUE", "CANCELED", "REJECTED");
     private static final List<String> NOT_ACTIVE_DETAIL_STATUSES = List.of("OVERDUE", "CANCELED");
     
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
     
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
+    private final BookingDetailRepository bookingDetailRepository;
     
-    @Autowired
-    private ChefRepository chefRepository;
+    private final ChefRepository chefRepository;
 
     @Override
     public boolean hasBookingConflict(Chef chef, LocalDate date, LocalTime startTime, LocalTime endTime) {

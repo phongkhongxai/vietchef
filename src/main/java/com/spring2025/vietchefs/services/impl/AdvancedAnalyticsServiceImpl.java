@@ -6,7 +6,7 @@ import com.spring2025.vietchefs.models.payload.responseModel.ChefRankingDto;
 import com.spring2025.vietchefs.models.payload.responseModel.TrendAnalyticsDto;
 import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.services.AdvancedAnalyticsService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -17,26 +17,20 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class AdvancedAnalyticsServiceImpl implements AdvancedAnalyticsService {
 
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
+    private final CustomerTransactionRepository customerTransactionRepository;
     
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
     
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
     
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private PaymentRepository paymentRepository;
+    private final ChefRepository chefRepository;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final PaymentRepository paymentRepository;
 
     @Override
     public TrendAnalyticsDto getTrendAnalytics(LocalDate startDate, LocalDate endDate) {

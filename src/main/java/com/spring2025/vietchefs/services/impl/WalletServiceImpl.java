@@ -11,8 +11,8 @@ import com.spring2025.vietchefs.models.payload.responseModel.DishesResponse;
 import com.spring2025.vietchefs.models.payload.responseModel.WalletPlusResponse;
 import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.services.WalletService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,23 +29,16 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class WalletServiceImpl implements WalletService {
-    @Autowired
-    private WalletRepository walletRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
-    @Autowired
-    private PaymentRepository paymentRepository;
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-    @Autowired
-    private EmailVerificationService emailVerificationService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final WalletRepository walletRepository;
+    private final UserRepository userRepository;
+    private final CustomerTransactionRepository customerTransactionRepository;
+    private final PaymentRepository paymentRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService emailVerificationService;
+    private final ModelMapper modelMapper;
     @Override
     public void createWallet(Long userId, String walletType) {
         if (walletRepository.existsByUserId(userId)) {

@@ -1,0 +1,13 @@
+**
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+src/main/resources/application-*.properties
+src/main/resources/application-*.yml
+src/main/resources/application-*.yaml
+src/main/resources/.env*
+src/main/resources/keys/
+src/main/resources/*firebase*.json
+src/main/resources/**/*.pem
+src/main/resources/**/*.key

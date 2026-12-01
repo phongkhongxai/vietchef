@@ -5,8 +5,8 @@ import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.models.payload.dto.FoodTypeDto;
 import com.spring2025.vietchefs.repositories.FoodTypeRepository;
 import com.spring2025.vietchefs.services.FoodTypeService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -15,11 +15,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class FoodTypeServiceImpl implements FoodTypeService {
-    @Autowired
-    private FoodTypeRepository foodTypeRepository;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final FoodTypeRepository foodTypeRepository;
+    private final ModelMapper modelMapper;
     @Override
     public FoodTypeDto createFoodType(FoodTypeDto foodTypeDto) {
         FoodType existingType = foodTypeRepository.findByName(foodTypeDto.getName());

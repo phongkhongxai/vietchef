@@ -2,15 +2,15 @@ package com.spring2025.vietchefs.unit.services;
 
 import com.spring2025.vietchefs.models.entity.Address;
 import com.spring2025.vietchefs.models.entity.User;
+import com.spring2025.vietchefs.models.exception.ResourceNotFoundException;
 import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.models.payload.requestModel.CreateAddressRequest;
 import com.spring2025.vietchefs.models.payload.requestModel.UpdateAddressRequest;
 import com.spring2025.vietchefs.models.payload.responseModel.AddressResponse;
 import com.spring2025.vietchefs.repositories.AddressRepository;
 import com.spring2025.vietchefs.repositories.UserRepository;
-import com.spring2025.vietchefs.security.JwtTokenProvider;
 import com.spring2025.vietchefs.services.impl.AddressServiceImpl;
-import com.spring2025.vietchefs.services.impl.DistanceService;
+import com.spring2025.vietchefs.services.impl.GeoapifyService;
 import com.spring2025.vietchefs.utils.SecurityUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,10 +49,7 @@ public class AddressServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private JwtTokenProvider jwtTokenProvider;
-
-    @Mock
-    private DistanceService distanceService;
+    private GeoapifyService geoapify;
 
     @Mock
     private ModelMapper modelMapper;
@@ -129,17 +126,17 @@ public class AddressServiceTest {
     }
 
     @Test
-    @DisplayName("Test 2: getAddressById when address does not exist should throw VchefApiException")
-    void getAddressById_WhenAddressDoesNotExist_ShouldThrowVchefApiException() {
+    @DisplayName("Test 2: getAddressById reports the missing address")
+    void getAddressById_WhenAddressDoesNotExist_ShouldThrowResourceNotFoundException() {
         // Arrange
         when(addressRepository.findById(99L)).thenReturn(Optional.empty());
 
         // Act & Assert
-        VchefApiException exception = assertThrows(VchefApiException.class,
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
                 () -> addressService.getAddressById(99L));
-        
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
-        assertTrue(exception.getMessage().contains("Address not found with id:99"));
+
+        assertEquals("Address", exception.getResourceName());
+        assertEquals(99L, exception.getFieldValue());
         verify(addressRepository, times(1)).findById(99L);
     }
 
@@ -293,7 +290,7 @@ public class AddressServiceTest {
         newAddressResponse.setLatitude(30.0);
         newAddressResponse.setLongitude(40.0);
         
-        double[] latLng = {30.0, 40.0};
+        var coordinates = new GeoapifyService.Coordinates(30.0, 40.0);
         
         try (MockedStatic<SecurityUtils> securityUtils = Mockito.mockStatic(SecurityUtils.class)) {
             securityUtils.when(SecurityUtils::getCurrentUserId).thenReturn(testUserId);
@@ -301,7 +298,7 @@ public class AddressServiceTest {
             when(userRepository.findById(testUserId)).thenReturn(Optional.of(testUser));
             when(addressRepository.findByUserAndIsDeletedFalse(testUser)).thenReturn(new ArrayList<>());
             when(modelMapper.map(createRequest, Address.class)).thenReturn(newAddress);
-            when(distanceService.getLatLngFromAddress(anyString())).thenReturn(latLng);
+            when(geoapify.resolveCoordinates(createRequest.getAddress(), null, null)).thenReturn(coordinates);
             when(addressRepository.save(any(Address.class))).thenReturn(savedAddress);
             when(modelMapper.map(savedAddress, AddressResponse.class)).thenReturn(newAddressResponse);
             
@@ -384,7 +381,7 @@ public class AddressServiceTest {
             when(userRepository.findById(testUserId)).thenReturn(Optional.of(testUser));
             when(addressRepository.findByUserAndIsDeletedFalse(testUser)).thenReturn(new ArrayList<>());
             when(modelMapper.map(createRequest, Address.class)).thenReturn(newAddress);
-            when(distanceService.getLatLngFromAddress(anyString())).thenThrow(new RuntimeException("Geocoding error"));
+            when(geoapify.resolveCoordinates(createRequest.getAddress(), null, null)).thenThrow(new RuntimeException("Geocoding error"));
             
             // Act & Assert
             Exception exception = assertThrows(RuntimeException.class,
@@ -392,7 +389,7 @@ public class AddressServiceTest {
             
             assertEquals("Geocoding error", exception.getMessage());
             verify(userRepository, times(1)).findById(testUserId);
-            verify(distanceService, times(1)).getLatLngFromAddress(anyString());
+            verify(geoapify).resolveCoordinates(createRequest.getAddress(), null, null);
             verify(addressRepository, never()).save(any(Address.class));
         }
     }
@@ -428,15 +425,15 @@ public class AddressServiceTest {
         updatedResponse.setLatitude(50.0);
         updatedResponse.setLongitude(60.0);
         
-        double[] latLng = {50.0, 60.0};
+        var coordinates = new GeoapifyService.Coordinates(50.0, 60.0);
         
-        when(addressRepository.findById(1L)).thenReturn(Optional.of(existingAddress));
-        when(distanceService.getLatLngFromAddress(updateRequest.getAddress())).thenReturn(latLng);
+        when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(1L, testUserId)).thenReturn(Optional.of(existingAddress));
+        when(geoapify.resolveCoordinates(updateRequest.getAddress(), null, null)).thenReturn(coordinates);
         when(addressRepository.save(any(Address.class))).thenReturn(updatedAddress);
         when(modelMapper.map(updatedAddress, AddressResponse.class)).thenReturn(updatedResponse);
         
         // Act
-        AddressResponse result = addressService.updateAddress(updateRequest);
+        AddressResponse result = updateMyAddress(updateRequest);
         
         // Assert
         assertNotNull(result);
@@ -445,7 +442,8 @@ public class AddressServiceTest {
         assertEquals("789 Updated St, City, Country", result.getAddress());
         assertEquals(50.0, result.getLatitude());
         assertEquals(60.0, result.getLongitude());
-        verify(addressRepository, times(1)).findById(1L);
+        assertEquals(Boolean.TRUE, existingAddress.getCoordinatesResolved());
+        verify(addressRepository, times(1)).findByIdAndUserIdAndIsDeletedFalse(1L, testUserId);
         verify(addressRepository, times(1)).save(any(Address.class));
     }
 
@@ -453,16 +451,16 @@ public class AddressServiceTest {
     @DisplayName("Test 2: updateAddress when address does not exist should throw VchefApiException")
     void updateAddress_WhenAddressDoesNotExist_ShouldThrowVchefApiException() {
         // Arrange
-        when(addressRepository.findById(99L)).thenReturn(Optional.empty());
+        when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(99L, testUserId)).thenReturn(Optional.empty());
         updateRequest.setId(99L);
         
         // Act & Assert
         VchefApiException exception = assertThrows(VchefApiException.class,
-                () -> addressService.updateAddress(updateRequest));
+                () -> updateMyAddress(updateRequest));
         
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         assertTrue(exception.getMessage().contains("Address not found with id: 99"));
-        verify(addressRepository, times(1)).findById(99L);
+        verify(addressRepository, times(1)).findByIdAndUserIdAndIsDeletedFalse(99L, testUserId);
         verify(addressRepository, never()).save(any(Address.class));
     }
 
@@ -498,12 +496,12 @@ public class AddressServiceTest {
         updatedResponse.setLatitude(10.0);
         updatedResponse.setLongitude(20.0);
         
-        when(addressRepository.findById(1L)).thenReturn(Optional.of(existingAddress));
+        when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(1L, testUserId)).thenReturn(Optional.of(existingAddress));
         when(addressRepository.save(any(Address.class))).thenReturn(updatedAddress);
         when(modelMapper.map(updatedAddress, AddressResponse.class)).thenReturn(updatedResponse);
         
         // Act
-        AddressResponse result = addressService.updateAddress(titleOnlyRequest);
+        AddressResponse result = updateMyAddress(titleOnlyRequest);
         
         // Assert
         assertNotNull(result);
@@ -511,9 +509,9 @@ public class AddressServiceTest {
         assertEquals("123 Main St, City, Country", result.getAddress());  // Address unchanged
         assertEquals(10.0, result.getLatitude());  // Coordinates unchanged
         assertEquals(20.0, result.getLongitude());
-        verify(addressRepository, times(1)).findById(1L);
+        verify(addressRepository, times(1)).findByIdAndUserIdAndIsDeletedFalse(1L, testUserId);
         verify(addressRepository, times(1)).save(any(Address.class));
-        verify(distanceService, never()).getLatLngFromAddress(anyString());  // Geocoding not called
+        verifyNoInteractions(geoapify);
     }
 
     @Test
@@ -526,17 +524,24 @@ public class AddressServiceTest {
         existingAddress.setTitle("Home");
         existingAddress.setAddress("123 Main St, City, Country");
         
-        when(addressRepository.findById(1L)).thenReturn(Optional.of(existingAddress));
-        when(distanceService.getLatLngFromAddress(updateRequest.getAddress())).thenThrow(new RuntimeException("Geocoding error"));
+        when(addressRepository.findByIdAndUserIdAndIsDeletedFalse(1L, testUserId)).thenReturn(Optional.of(existingAddress));
+        when(geoapify.resolveCoordinates(updateRequest.getAddress(), null, null)).thenThrow(new RuntimeException("Geocoding error"));
         
         // Act & Assert
         Exception exception = assertThrows(RuntimeException.class,
-                () -> addressService.updateAddress(updateRequest));
+                () -> updateMyAddress(updateRequest));
         
         assertEquals("Geocoding error", exception.getMessage());
-        verify(addressRepository, times(1)).findById(1L);
-        verify(distanceService, times(1)).getLatLngFromAddress(anyString());
+        verify(addressRepository, times(1)).findByIdAndUserIdAndIsDeletedFalse(1L, testUserId);
+        verify(geoapify).resolveCoordinates(updateRequest.getAddress(), null, null);
         verify(addressRepository, never()).save(any(Address.class));
+    }
+
+    private AddressResponse updateMyAddress(UpdateAddressRequest request) {
+        try (MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getCurrentUserId).thenReturn(testUserId);
+            return addressService.updateAddress(request);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -609,4 +614,4 @@ public class AddressServiceTest {
         verify(addressRepository, times(1)).findById(1L);
         verify(addressRepository, times(1)).save(any(Address.class));
     }
-} 
+}

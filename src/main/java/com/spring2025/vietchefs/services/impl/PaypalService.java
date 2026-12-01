@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spring2025.vietchefs.models.entity.*;
 import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.repositories.*;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class PaypalService{
     @Value("${paypal.client.id}")
     private String CLIENT_ID;
@@ -30,22 +31,15 @@ public class PaypalService{
     @Value("${paypal.mode}")
     private String MODE;
 
-    @Autowired
-    private PaymentRepository paymentRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final PaymentRepository paymentRepository;
+    private final BookingRepository bookingRepository;
 
-    @Autowired
-    private WebClient webClient; // Inject WebClient từ Spring
+    private final WebClient webClient; // Inject WebClient từ Spring
 
-    @Autowired
-    private ObjectMapper objectMapper; // Inject Jackson ObjectMapper
-    @Autowired
-    private WalletRepository walletRepository;
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
+    private final ObjectMapper objectMapper; // Inject Jackson ObjectMapper
+    private final WalletRepository walletRepository;
+    private final CustomerTransactionRepository customerTransactionRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
 
     private final String BASE_URL = "https://api-m.sandbox.paypal.com";
     private final String PAYPAL_CHECKOUT_URL = "https://www.sandbox.paypal.com/checkoutnow?token="; // URL redirect
@@ -245,12 +239,13 @@ public class PaypalService{
                         .map(response -> {
                             try {
                                 JsonNode jsonNode = objectMapper.readTree(response);
-                                String captureId = jsonNode.get("purchase_units").get(0)
-                                        .get("payments").get("captures").get(0).get("id").asText();
-                                BigDecimal amount = new BigDecimal(jsonNode.get("purchase_units").get(0)
-                                        .get("payments").get("captures").get(0).get("amount").get("value").asText());
-
-
+                                JsonNode capture = jsonNode.path("purchase_units").path(0)
+                                        .path("payments").path("captures").path(0);
+                                if (!"COMPLETED".equals(capture.path("status").asText())) {
+                                    throw new VchefApiException(HttpStatus.BAD_REQUEST, "PayPal has not completed the deposit.");
+                                }
+                                String captureId = capture.get("id").asText();
+                                BigDecimal amount = new BigDecimal(capture.get("amount").get("value").asText());
 
                                 // Lưu Payment đã hoàn thành
                                 Payment payment = paymentRepository.findByTransactionId(orderId)

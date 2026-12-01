@@ -10,7 +10,7 @@ import com.spring2025.vietchefs.repositories.ReviewReplyRepository;
 import com.spring2025.vietchefs.repositories.ReviewRepository;
 import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.services.ReviewReplyService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,21 +21,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewReplyServiceImpl implements ReviewReplyService {
 
     private final ReviewReplyRepository reviewReplyRepository;
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
-
-    @Autowired
-    public ReviewReplyServiceImpl(
-            ReviewReplyRepository reviewReplyRepository,
-            ReviewRepository reviewRepository,
-            UserRepository userRepository) {
-        this.reviewReplyRepository = reviewReplyRepository;
-        this.reviewRepository = reviewRepository;
-        this.userRepository = userRepository;
-    }
 
     @Override
     @Transactional

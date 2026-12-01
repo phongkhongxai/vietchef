@@ -11,9 +11,10 @@ import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.services.DishService;
 import com.spring2025.vietchefs.services.ReviewService;
 import com.spring2025.vietchefs.utils.AppConstants;
+import com.spring2025.vietchefs.utils.SecurityUtils;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,35 +32,30 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class DishServiceImpl implements DishService {
-    @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private MenuRepository menuRepository;
-    @Autowired
-    private MenuItemRepository menuItemRepository;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private FoodTypeRepository foodTypeRepository;
-    @Autowired
-    private CalculateService calculateService;
-    @Autowired
-    private ReviewService reviewService;
-    @Autowired
-    private ImageService imageService;
+    private final ModelMapper modelMapper;
+    private final DishRepository dishRepository;
+    private final MenuRepository menuRepository;
+    private final MenuItemRepository menuItemRepository;
+    private final ChefRepository chefRepository;
+    private final FoodTypeRepository foodTypeRepository;
+    private final CalculateService calculateService;
+    private final ReviewService reviewService;
+    private final ImageService imageService;
     @Override
     @Transactional
     public DishDto createDish(DishDto dishDto, MultipartFile imageFile) {
-        Chef chef = chefRepository.findById(dishDto.getChefId())
-                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND,"Chef not found."));
+        Long userId = SecurityUtils.getCurrentUserId();
+        Chef chef = chefRepository.findByUserId(userId)
+                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND,"Chef not found with userId."));
         List<FoodType> foodTypes = foodTypeRepository.findAllByIdInAndIsDeletedFalse(dishDto.getFoodTypeIds());
         if (foodTypes.isEmpty()) {
             throw new VchefApiException(HttpStatus.NOT_FOUND, "No valid FoodTypes found for the given IDs.");
         }
+//        dishDto.setChefId(chef.getId());
         Dish dish = modelMapper.map(dishDto, Dish.class);
+        dish.setChef(chef);
         dish.setFoodTypes(foodTypes);
         dish = dishRepository.save(dish);
         if (imageFile != null) {

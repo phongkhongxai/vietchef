@@ -48,6 +48,12 @@ class AdvancedAnalyticsServiceTest {
     @Mock
     private ChefRepository chefRepository;
 
+    @Mock
+    private BookingDetailRepository bookingDetailRepository;
+
+    @Mock
+    private PaymentRepository paymentRepository;
+
     @InjectMocks
     private AdvancedAnalyticsServiceImpl advancedAnalyticsService;
 
@@ -73,10 +79,13 @@ class AdvancedAnalyticsServiceTest {
     }
 
     @Test
-    void getTrendAnalytics_ShouldReturnAllCharts_WithRealDatabaseData() {
-        // Given - Mock repository responses for real data queries
-        when(customerTransactionRepository.findRevenueByDate(any())).thenReturn(BigDecimal.valueOf(1000));
-        when(customerTransactionRepository.countTransactionsByDate(any())).thenReturn(10L);
+    void getTrendAnalytics_ShouldReturnAllCharts_WithRepositoryData() {
+        // Given
+        when(bookingDetailRepository.findRevenueForDate(any())).thenReturn(BigDecimal.valueOf(1000));
+        when(bookingDetailRepository.findSystemCommissionForDate(any())).thenReturn(BigDecimal.valueOf(150));
+        when(bookingDetailRepository.countCompletedTransactionsForDate(any())).thenReturn(10L);
+        when(paymentRepository.getTotalDepositByDate(any())).thenReturn(BigDecimal.valueOf(1200));
+        when(paymentRepository.getTotalPayoutByDate(any())).thenReturn(BigDecimal.valueOf(300));
         when(bookingRepository.countBookingsBySpecificDate(any())).thenReturn(5L);
         when(bookingRepository.countCompletedBookingsBySpecificDate(any())).thenReturn(4L);
         when(bookingRepository.countCanceledBookingsBySpecificDate(any())).thenReturn(1L);
@@ -104,16 +113,24 @@ class AdvancedAnalyticsServiceTest {
         assertEquals(expectedDays, result.getBookingChart().size());
         assertEquals(expectedDays, result.getUserGrowthChart().size());
         assertEquals(expectedDays, result.getPerformanceChart().size());
+        assertEquals(expectedDays, result.getPaymentChart().size());
         
-        // Verify real data from database (not random)
-        assertTrue(result.getRevenueChart().stream().allMatch(point -> 
-            point.getRevenue() != null && point.getRevenue().equals(BigDecimal.valueOf(1000))));
+        assertTrue(result.getRevenueChart().stream().allMatch(point ->
+                BigDecimal.valueOf(1000).equals(point.getRevenue())
+                        && BigDecimal.valueOf(150).equals(point.getCommission())
+                        && Long.valueOf(10).equals(point.getTransactionCount())));
+        assertTrue(result.getPaymentChart().stream().allMatch(point ->
+                BigDecimal.valueOf(1200).equals(point.getTotalDeposit())
+                        && BigDecimal.valueOf(300).equals(point.getTotalPayout())));
         assertTrue(result.getBookingChart().stream().allMatch(point -> 
             point.getTotalBookings() != null && point.getTotalBookings().equals(5L)));
         
         // Verify repository interactions for real data queries
-        verify(customerTransactionRepository, times(expectedDays)).findRevenueByDate(any());
-        verify(customerTransactionRepository, times(expectedDays)).countTransactionsByDate(any());
+        verify(bookingDetailRepository, times(expectedDays)).findRevenueForDate(any());
+        verify(bookingDetailRepository, times(expectedDays)).findSystemCommissionForDate(any());
+        verify(bookingDetailRepository, times(expectedDays)).countCompletedTransactionsForDate(any());
+        verify(paymentRepository, times(expectedDays)).getTotalDepositByDate(any());
+        verify(paymentRepository, times(expectedDays)).getTotalPayoutByDate(any());
         verify(bookingRepository, times(expectedDays * 2)).countBookingsBySpecificDate(any()); // Called by both generateBookingChart() and generatePerformanceChart()
         verify(bookingRepository, times(expectedDays * 2)).countCompletedBookingsBySpecificDate(any()); // Called by both generateBookingChart() and generatePerformanceChart()
         verify(bookingRepository, times(expectedDays)).countCanceledBookingsBySpecificDate(any()); // Only called by generateBookingChart()
@@ -337,13 +354,12 @@ class AdvancedAnalyticsServiceTest {
     }
 
     @Test
-    void getChefTrendAnalytics_ShouldReturnChefSpecificTrends() {
+    void getChefTrendAnalytics_ShouldReturnChartsForRequestedDateRange() {
         // Given
         Long chefId = 1L;
         
-        // Mock repository responses for real data queries
-        when(customerTransactionRepository.findRevenueByDate(any())).thenReturn(BigDecimal.valueOf(500));
-        when(customerTransactionRepository.countTransactionsByDate(any())).thenReturn(5L);
+        when(bookingDetailRepository.findRevenueForDate(any())).thenReturn(BigDecimal.valueOf(500));
+        when(bookingDetailRepository.countCompletedTransactionsForDate(any())).thenReturn(5L);
         when(bookingRepository.countBookingsBySpecificDate(any())).thenReturn(3L);
         when(bookingRepository.countCompletedBookingsBySpecificDate(any())).thenReturn(2L);
         when(bookingRepository.countCanceledBookingsBySpecificDate(any())).thenReturn(1L);
@@ -368,10 +384,14 @@ class AdvancedAnalyticsServiceTest {
         // Verify data is generated for the entire date range
         int expectedDays = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
         assertEquals(expectedDays, result.getRevenueChart().size());
+        assertEquals(startDate, result.getRevenueChart().get(0).getDate());
+        assertEquals(endDate, result.getRevenueChart().get(expectedDays - 1).getDate());
+        assertEquals(expectedDays, result.getPaymentChart().size());
+        assertTrue(result.getRevenueChart().stream().allMatch(point ->
+                BigDecimal.valueOf(500).equals(point.getRevenue()) && Long.valueOf(5).equals(point.getTransactionCount())));
         
-        // Implementation currently just calls getTrendAnalytics, but now uses real data
-        verify(customerTransactionRepository, times(expectedDays)).findRevenueByDate(any());
-        verify(customerTransactionRepository, times(expectedDays)).countTransactionsByDate(any());
+        verify(bookingDetailRepository, times(expectedDays)).findRevenueForDate(any());
+        verify(bookingDetailRepository, times(expectedDays)).countCompletedTransactionsForDate(any());
         verify(bookingRepository, times(expectedDays * 2)).countBookingsBySpecificDate(any()); // Called by both generateBookingChart() and generatePerformanceChart()
         verify(bookingRepository, times(expectedDays * 2)).countCompletedBookingsBySpecificDate(any()); // Called by both generateBookingChart() and generatePerformanceChart()
         verify(bookingRepository, times(expectedDays)).countCanceledBookingsBySpecificDate(any()); 
@@ -383,4 +403,4 @@ class AdvancedAnalyticsServiceTest {
         verify(bookingRepository, times(expectedDays)).findAverageRatingByDate(any());
         verify(bookingRepository, times(expectedDays)).countReviewsByDate(any());
     }
-} 
+}

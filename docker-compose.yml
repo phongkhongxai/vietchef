@@ -1,80 +1,36 @@
-version: '3.8'
+# Docker Compose 2.20 or newer. Start this from the backend project directory.
+include:
+  - docker-compose.local.yml
+
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: mysql_vietchef
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: 12345
-      MYSQL_DATABASE: vietchef
-      MYSQL_USER: vietchef_user
-      MYSQL_PASSWORD: vietchef_pass
-    ports:
-      - "3307:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - vietchef_network
-
-  spring_app:
+  backend:
     build: .
-    container_name: vietchef_app
-    restart: always
-    depends_on:
-      - mysql
+    init: true
+    env_file: ${BACKEND_ENV_FILE:-.env}
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/vietchef?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: vietchef_user
-      SPRING_DATASOURCE_PASSWORD: vietchef_pass
-      VIRTUAL_HOST: vietchef-api.myddns.me
-      LETSENCRYPT_HOST: vietchef-api.myddns.me
-      LETSENCRYPT_EMAIL: thieuphong2003@gmail.com
-    expose:
-      - "8080"
-    networks:
-      - vietchef_network
-      - nginx_proxy
-
-
-  nginx-proxy:
-    image: jwilder/nginx-proxy
-    container_name: nginx_proxy
-    restart: always
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-vietchef1}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:?Set MONGO_INITDB_ROOT_PASSWORD in .env}@mongodb:27017/${MONGO_DATABASE:-vietchef}?authSource=admin
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      JWT_PRIVATE_KEY_LOCATION: file:/run/vietchefs/secrets/jwt-private.pem
+      JWT_PUBLIC_KEY_LOCATION: file:/run/vietchefs/secrets/jwt-public.pem
     ports:
-      - "80:80"
-      - "443:443"
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_HOST_PORT:-8080}:8080"
     volumes:
-      - /var/run/docker.sock:/tmp/docker.sock:ro
-      - nginx_certs:/etc/nginx/certs
-      - nginx_vhost:/etc/nginx/vhost.d
-      - nginx_html:/usr/share/nginx/html
-      - ./nginx/custom.conf:/etc/nginx/conf.d/custom.conf
-    networks:
-      - nginx_proxy
-
-  letsencrypt:
-    image: jrcs/letsencrypt-nginx-proxy-companion
-    container_name: nginx_letsencrypt
-    restart: always
-    environment:
-      NGINX_PROXY_CONTAINER: nginx_proxy
-      DEFAULT_EMAIL: thieuphong2003@gmail.com
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - nginx_certs:/etc/nginx/certs
-      - nginx_vhost:/etc/nginx/vhost.d
-      - nginx_html:/usr/share/nginx/html
+      - ./secrets:/run/vietchefs/secrets:ro
+      - ./data:/app/data:ro
     depends_on:
-      - nginx-proxy
-    networks:
-      - nginx_proxy
-
-volumes:
-  mysql_data:
-  nginx_certs:
-  nginx_vhost:
-  nginx_html:
-
-networks:
-  vietchef_network:
-  nginx_proxy:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    restart: unless-stopped

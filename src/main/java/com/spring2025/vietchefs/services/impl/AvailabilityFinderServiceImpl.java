@@ -22,7 +22,7 @@ import com.spring2025.vietchefs.services.impl.CalculateService;
 import com.spring2025.vietchefs.services.impl.DistanceService;
 import com.spring2025.vietchefs.services.impl.TimeZoneService;
 import com.spring2025.vietchefs.utils.SecurityUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class AvailabilityFinderServiceImpl implements AvailabilityFinderService {
 
     // Các hằng số cho việc tìm kiếm khung giờ
@@ -51,35 +52,25 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
     private static final int DEFAULT_CLEANUP_TIME_MINUTES = 0; // 0 phút
     private static final int MAX_DAYS_TO_SEARCH = 60; // Giới hạn tìm kiếm 60 ngày
     
-    @Autowired
-    private ChefRepository chefRepository;
+    private final ChefRepository chefRepository;
     
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     
-    @Autowired
-    private ChefScheduleRepository scheduleRepository;
+    private final ChefScheduleRepository scheduleRepository;
     
-    @Autowired
-    private ChefBlockedDateRepository blockedDateRepository;
+    private final ChefBlockedDateRepository blockedDateRepository;
     
-    @Autowired
-    private BookingConflictService bookingConflictService;
+    private final BookingConflictService bookingConflictService;
     
-    @Autowired
-    private CalculateService calculateService;
+    private final CalculateService calculateService;
     
-    @Autowired
-    private PackageRepository packageRepository;
+    private final PackageRepository packageRepository;
     
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
+    private final BookingDetailRepository bookingDetailRepository;
     
-    @Autowired
-    private DistanceService distanceService;
+    private final DistanceService distanceService;
     
-    @Autowired
-    private TimeZoneService timeZoneService;
+    private final TimeZoneService timeZoneService;
     
     
     @Override
@@ -131,14 +122,10 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         System.out.println("[DEBUG] Customer timezone: " + customerTimezone);
         
         // Tính thời gian di chuyển từ vị trí của chef đến vị trí khách hàng
-        DistanceResponse distanceResponse = distanceService.calculateDistanceAndTime(chefAddress, customerLocation);
+        DistanceResponse distanceResponse = distanceService.calculateDistanceAndTime(
+                chef, customerLocation, SecurityUtils.getCurrentUserIdIfAuthenticated());
         BigDecimal travelTimeHours = distanceResponse.getDurationHours();
         System.out.println("[DEBUG] travelTimeHours: " + travelTimeHours);
-        
-        // Nếu không thể tính toán thời gian di chuyển
-        if (travelTimeHours.compareTo(BigDecimal.ZERO) == 0) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Could not calculate travel time between locations");
-        }
         
         // Tính thời gian nấu ăn (giờ)
         BigDecimal cookTimeHours;
@@ -151,8 +138,7 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         }
         System.out.println("[DEBUG] cookTimeHours: " + cookTimeHours);
         
-        // Tính tổng thời gian chuẩn bị (giờ)
-        int totalPrepMinutes = (int)(cookTimeHours.floatValue() * 60) + (int)(travelTimeHours.floatValue() * 60);
+        int totalPrepMinutes = totalPreparationMinutes(cookTimeHours, travelTimeHours);
         System.out.println("[DEBUG] totalPrepMinutes: " + totalPrepMinutes);
         
         // Sử dụng minDuration null để lấy tất cả các khung giờ trống cơ bản
@@ -169,10 +155,11 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         // Kiểm tra từng khung giờ trống và áp dụng thời gian chuẩn bị
         for (AvailableTimeSlotResponse slot : availableSlots) {
             // Cần điều chỉnh thời gian bắt đầu để tính đến thời gian nấu ăn và di chuyển
-            LocalTime adjustedStartTime = slot.getStartTime().plusMinutes(totalPrepMinutes);
-            
-            System.out.println("[DEBUG] Try adjust slot: " + slot.getStartTime() + " -> " + adjustedStartTime + " (end: " + slot.getEndTime() + ")");
-            if (adjustedStartTime.isBefore(slot.getEndTime())) {
+            LocalDateTime adjustedStart = slot.getDate().atTime(slot.getStartTime()).plusMinutes(totalPrepMinutes);
+
+            System.out.println("[DEBUG] Try adjust slot: " + slot.getStartTime() + " -> " + adjustedStart + " (end: " + slot.getEndTime() + ")");
+            if (adjustedStart.isBefore(slot.getDate().atTime(slot.getEndTime()))) {
+                LocalTime adjustedStartTime = adjustedStart.toLocalTime();
                 AvailableTimeSlotResponse adjustedSlot = new AvailableTimeSlotResponse();
                 adjustedSlot.setChefId(slot.getChefId());
                 adjustedSlot.setChefName(slot.getChefName());
@@ -362,12 +349,9 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         System.out.println("Chef timezone: " + chefTimezone);
         System.out.println("Customer timezone: " + customerTimezone);
 
-        DistanceResponse distanceResponse = distanceService.calculateDistanceAndTime(chefAddress, customerLocation);
+        DistanceResponse distanceResponse = distanceService.calculateDistanceAndTime(
+                chef, customerLocation, SecurityUtils.getCurrentUserIdIfAuthenticated());
         BigDecimal travelTimeHours = distanceResponse.getDurationHours();
-
-        if (travelTimeHours.compareTo(BigDecimal.ZERO) == 0) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Could not calculate travel time between locations");
-        }
 
         List<AvailableTimeSlotResponse> allAdjustedSlots = new ArrayList<>();
 
@@ -391,7 +375,7 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
             }
             
             // Tính tổng thời gian chuẩn bị (phút)
-            int totalPrepMinutes = (int)(cookTimeHours.floatValue() * 60) + (int)(travelTimeHours.floatValue() * 60);
+            int totalPrepMinutes = totalPreparationMinutes(cookTimeHours, travelTimeHours);
 
             // Lấy các slots đã loại bỏ bookings
             List<AvailableTimeSlotResponse> availableSlots = findAvailableTimeSlots(chef, date, date, requestTime);
@@ -399,10 +383,11 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
             // Kiểm tra từng khung giờ trống và áp dụng thời gian chuẩn bị
             for (AvailableTimeSlotResponse slot : availableSlots) {
                 // Điều chỉnh thời gian bắt đầu dựa trên thời gian chuẩn bị
-                LocalTime adjustedStartTime = slot.getStartTime().plusMinutes(totalPrepMinutes);
+                LocalDateTime adjustedStart = slot.getDate().atTime(slot.getStartTime()).plusMinutes(totalPrepMinutes);
                 
                 // Nếu thời gian bắt đầu điều chỉnh vẫn trước thời gian kết thúc slot
-                if (adjustedStartTime.isBefore(slot.getEndTime())) {
+                if (adjustedStart.isBefore(slot.getDate().atTime(slot.getEndTime()))) {
+                    LocalTime adjustedStartTime = adjustedStart.toLocalTime();
                     AvailableTimeSlotResponse adjustedSlot = new AvailableTimeSlotResponse();
                     adjustedSlot.setChefId(slot.getChefId());
                     adjustedSlot.setChefName(slot.getChefName());
@@ -545,6 +530,13 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         
         System.out.println("DEBUG: After timezone conversion, returning " + adjustedConvertedSlots.size() + " slots");
         return adjustedConvertedSlots;
+    }
+
+    private static int totalPreparationMinutes(BigDecimal cookTimeHours, BigDecimal travelTimeHours) {
+        int cookMinutes = cookTimeHours.multiply(BigDecimal.valueOf(60)).intValue();
+        int travelMinutes = DistanceService.toTravelSeconds(travelTimeHours)
+                .divide(BigDecimal.valueOf(60), 0, RoundingMode.CEILING).intValueExact();
+        return cookMinutes + travelMinutes;
     }
 
     /**
@@ -926,4 +918,4 @@ public class AvailabilityFinderServiceImpl implements AvailabilityFinderService 
         return chefRepository.findByUser(user)
                 .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "Chef profile not found for user id: " + userId));
     }
-} 
+}

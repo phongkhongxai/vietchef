@@ -50,6 +50,9 @@ class StatisticsServiceTest {
     @Mock
     private BookingDetailRepository bookingDetailRepository;
 
+    @Mock
+    private PaymentRepository paymentRepository;
+
     @InjectMocks
     private StatisticsServiceImpl statisticsService;
 
@@ -104,6 +107,9 @@ class StatisticsServiceTest {
         // Mock for real customer satisfaction calculation using existing methods
         when(bookingRepository.findTotalRatingSum()).thenReturn(BigDecimal.valueOf(840));
         when(bookingRepository.countTotalRatings()).thenReturn(200L);
+        when(bookingRepository.getTotalDepositPaidForCompletedBookings()).thenReturn(BigDecimal.valueOf(375));
+        when(paymentRepository.getTotalDepositAllTime()).thenReturn(BigDecimal.valueOf(60000));
+        when(paymentRepository.getTotalPayoutAllTime()).thenReturn(BigDecimal.valueOf(1200));
         
         when(customerTransactionRepository.findRevenueByDate(any(LocalDate.class))).thenReturn(BigDecimal.valueOf(500));
 
@@ -118,6 +124,9 @@ class StatisticsServiceTest {
         // ✅ UPDATED: Now using actual values instead of 10% estimate
         assertEquals(actualPlatformFee, result.getSystemCommission());
         assertEquals(actualChefPayouts, result.getTotalPayouts());
+        assertEquals(BigDecimal.valueOf(375), result.getTotalDepositPaid());
+        assertEquals(BigDecimal.valueOf(60000), result.getTotalDeposit());
+        assertEquals(BigDecimal.valueOf(1200), result.getTotalPayout());
         
         assertEquals(1000L, result.getTotalUsers());
         assertEquals(150L, result.getTotalChefs());
@@ -178,6 +187,9 @@ class StatisticsServiceTest {
         // ✅ UPDATED: Now checking actual BigDecimal.ZERO instead of calculated values
         assertEquals(BigDecimal.ZERO, result.getSystemCommission());
         assertEquals(BigDecimal.ZERO, result.getTotalPayouts());
+        assertEquals(BigDecimal.ZERO, result.getTotalDepositPaid());
+        assertEquals(BigDecimal.ZERO, result.getTotalDeposit());
+        assertEquals(BigDecimal.ZERO, result.getTotalPayout());
         
         assertEquals(0L, result.getTotalUsers());
         assertEquals(0L, result.getActiveBookings());
@@ -545,6 +557,8 @@ class StatisticsServiceTest {
         when(bookingDetailRepository.findTotalActualPlatformFee()).thenReturn(BigDecimal.valueOf(7500));
         when(bookingDetailRepository.findTotalChefPayouts()).thenReturn(BigDecimal.valueOf(42500));
         when(bookingDetailRepository.findActualPlatformFeeFromDate(any(LocalDateTime.class))).thenReturn(BigDecimal.valueOf(750));
+        when(paymentRepository.getTotalDepositAllTime()).thenReturn(BigDecimal.valueOf(60000));
+        when(paymentRepository.getTotalPayoutAllTime()).thenReturn(BigDecimal.valueOf(1200));
 
         // User repository mocks
         when(userRepository.countActiveUsers()).thenReturn(1000L);
@@ -583,4 +597,4 @@ class StatisticsServiceTest {
         when(bookingRepository.findTotalRatingSum()).thenReturn(BigDecimal.valueOf(800));
         when(bookingRepository.countTotalRatings()).thenReturn(200L);
     }
-} 
+}

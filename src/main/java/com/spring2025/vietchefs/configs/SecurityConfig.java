@@ -7,7 +7,6 @@ import com.spring2025.vietchefs.security.RateLimitFilter;
 import io.swagger.v3.oas.models.servers.Server;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -67,12 +66,14 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .exceptionHandling(ex ->
-                        ex.authenticationEntryPoint(jwtAuthenticationEntryPoint)
-                )
+//                .exceptionHandling(ex ->
+//                        ex.authenticationEntryPoint(jwtAuthenticationEntryPoint)
+//                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/**").permitAll()
                         .requestMatchers("/no-auth/**").permitAll()
+                        .requestMatchers("/api/v2/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/ws/**").permitAll()
@@ -80,8 +81,10 @@ public class SecurityConfig {
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt
-                                .decoder(customJwtDecoder).jwtAuthenticationConverter(jwtAuthenticationConverter())
+                                .decoder(customJwtDecoder)
+                                .jwtAuthenticationConverter(jwtAuthenticationConverter())
                         )
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -130,10 +133,12 @@ public class SecurityConfig {
                                         .scheme("Bearer")
                                         .bearerFormat("JWT")
                         )
-                );
-//                .addSecurityItem(new SecurityRequirement().addList("Bearer Authentication"))//;
+                )
+                .addSecurityItem(new SecurityRequirement().addList("Bearer Authentication"));
 //                .servers(Arrays.asList(
-//                        new Server().url("https://vietchef-api.myddns.me")  // Đảm bảo Swagger sử dụng HTTPS
+//                        new Server().url("https://be-vietchef.loca.lt")  // Đảm bảo Swagger sử dụng HTTPS
 //                ));
     }
+
+
 }

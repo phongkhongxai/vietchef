@@ -11,7 +11,7 @@ import com.spring2025.vietchefs.models.payload.responseModel.TimeTravelResponse;
 import com.spring2025.vietchefs.repositories.ChefRepository;
 import com.spring2025.vietchefs.repositories.DishRepository;
 import com.spring2025.vietchefs.repositories.MenuRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -23,16 +23,13 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class CalculateService {
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private MenuRepository menuRepository;
-    @Autowired
-    private ChefRepository chefRepository;
+    private final DishRepository dishRepository;
+    private final MenuRepository menuRepository;
+    private final ChefRepository chefRepository;
 
-    @Autowired
-    private DistanceService distanceService;
+    private final DistanceService distanceService;
     public BigDecimal calculateChefServiceFee(BigDecimal pricePerHour, BigDecimal totalCookTime) {
         return pricePerHour.multiply(totalCookTime);
     }
@@ -265,12 +262,8 @@ public class CalculateService {
         return totalDishPrice;
     }
 
-    public DistanceFeeResponse calculateTravelFee(String chefAddress, String customerLocation) {
-        DistanceResponse distanceAndTime = distanceService.calculateDistanceAndTime(chefAddress, customerLocation);
-        if (distanceAndTime.getDistanceKm().compareTo(BigDecimal.ZERO) == 0 &&
-                distanceAndTime.getDurationHours().compareTo(BigDecimal.ZERO) == 0) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Address not found.");
-        }
+    public DistanceFeeResponse calculateTravelFee(Chef chef, String customerLocation, Long customerId) {
+        DistanceResponse distanceAndTime = distanceService.calculateDistanceAndTime(chef, customerLocation, customerId);
         BigDecimal travelFee;
         if (distanceAndTime.getDistanceKm().compareTo(BigDecimal.valueOf(3)) < 0) {
             travelFee = BigDecimal.ZERO; // dưới 3km free cost
@@ -293,7 +286,7 @@ public class CalculateService {
     public TimeTravelResponse calculateArrivalTime(LocalTime starTime, BigDecimal totalTimeCook, BigDecimal travelTime) {
 
         long cookSeconds = totalTimeCook.multiply(BigDecimal.valueOf(3600)).longValue();
-        long travelSeconds = travelTime.multiply(BigDecimal.valueOf(3600)).longValue();
+        long travelSeconds = DistanceService.toTravelSeconds(travelTime).longValueExact();
 
 
         TimeTravelResponse timeTravelResponse = new TimeTravelResponse();

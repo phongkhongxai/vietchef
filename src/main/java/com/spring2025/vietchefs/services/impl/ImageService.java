@@ -3,7 +3,9 @@ package com.spring2025.vietchefs.services.impl;
 import com.spring2025.vietchefs.models.entity.*;
 import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.repositories.*;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,25 +15,21 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ImageService {
-    @Autowired
-    private  AzureBlobStorageService azureBlobStorageService;
-    @Autowired
-    private ImageRepository imageRepository;
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private ReviewRepository reviewRepository;
-    @Autowired
-    private MenuRepository menuRepository;
+//    AzureBlobStorageService azureBlobStorageService;
+    RustfsStorageService rustfsStorageService;
+    ImageRepository imageRepository;
+    DishRepository dishRepository;
+    UserRepository userRepository;
+    BookingDetailRepository bookingDetailRepository;
+    ReviewRepository reviewRepository;
+    MenuRepository menuRepository;
 
     public String uploadImage(MultipartFile file, Long entityId, String entityType) throws IOException {
         // Upload ảnh lên Azure Blob Storage
-         String imageUrl = azureBlobStorageService.uploadFile(file);
+        String imageUrl = rustfsStorageService.uploadMedia(file, "images/" + entityType.toLowerCase()).getUrl();
         Image image = new Image();
 
         // Lưu thông tin ảnh vào cơ sở dữ liệu (ví dụ: món ăn, người dùng, review, v.v.)

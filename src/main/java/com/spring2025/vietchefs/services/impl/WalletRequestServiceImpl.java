@@ -85,8 +85,6 @@ public class WalletRequestServiceImpl implements WalletRequestService {
         if (wallet.getBalance().compareTo(request.getAmount()) < 0) {
             throw new VchefApiException(HttpStatus.BAD_REQUEST,"Insufficient balance to approve request.");
         }
-        wallet.setBalance(wallet.getBalance().subtract(request.getAmount()));
-        walletRepository.save(wallet);
 
         BigDecimal amount = request.getAmount();
         paypalService.createPayout(

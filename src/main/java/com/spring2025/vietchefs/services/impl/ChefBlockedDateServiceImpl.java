@@ -16,8 +16,8 @@ import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.services.BookingConflictService;
 import com.spring2025.vietchefs.services.ChefBlockedDateService;
 import com.spring2025.vietchefs.utils.SecurityUtils;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -29,32 +29,26 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ChefBlockedDateServiceImpl implements ChefBlockedDateService {
 
     // Thời gian làm việc tối thiểu/tối đa mà chef có thể chặn
     private static final LocalTime MIN_WORK_HOUR = LocalTime.of(8, 0);
     private static final LocalTime MAX_WORK_HOUR = LocalTime.of(22, 0);
 
-    @Autowired
-    private ChefBlockedDateRepository blockedDateRepository;
+    private final ChefBlockedDateRepository blockedDateRepository;
 
-    @Autowired
-    private ChefRepository chefRepository;
+    private final ChefRepository chefRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     
-    @Autowired
-    private ChefScheduleRepository scheduleRepository;
+    private final ChefScheduleRepository scheduleRepository;
 
-    @Autowired
-    private BookingConflictService bookingConflictService;
+    private final BookingConflictService bookingConflictService;
 
-    @Autowired
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
-    @Autowired
-    private TimeZoneService timeZoneService;
+    private final TimeZoneService timeZoneService;
 
     @Override
     public ChefBlockedDateResponse getBlockedDateById(Long blockId) {

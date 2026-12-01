@@ -85,6 +85,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ex.getMessage(),
                 request.getDescription(false)
         );
-        return new ResponseEntity<>(errorDetails, HttpStatus.UNAUTHORIZED);
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        HttpStatus status = authentication == null || authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken
+                ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN;
+        return new ResponseEntity<>(errorDetails, status);
     }
 }

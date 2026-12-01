@@ -16,8 +16,8 @@ import com.spring2025.vietchefs.repositories.MenuItemRepository;
 import com.spring2025.vietchefs.repositories.MenuRepository;
 import com.spring2025.vietchefs.services.MenuService;
 import com.spring2025.vietchefs.services.ReviewService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,23 +35,16 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class MenuServiceImpl implements MenuService {
-    @Autowired
-    private MenuRepository menuRepository;
-    @Autowired
-    private MenuItemRepository menuItemRepository;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private CalculateService calculateService;
-    @Autowired
-    private ImageService imageService;
-    @Autowired
-    private ReviewService reviewService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final MenuRepository menuRepository;
+    private final MenuItemRepository menuItemRepository;
+    private final ChefRepository chefRepository;
+    private final DishRepository dishRepository;
+    private final CalculateService calculateService;
+    private final ImageService imageService;
+    private final ReviewService reviewService;
+    private final ModelMapper modelMapper;
     @Override
     public MenuResponseDto createMenu(MenuRequestDto menuRequestDto, MultipartFile imageFile) {
         Chef chef = chefRepository.findById(menuRequestDto.getChefId())
@@ -98,6 +91,7 @@ public class MenuServiceImpl implements MenuService {
             try {
                 String imageUrl = imageService.uploadImage(imageFile,menu.getId(), "MENU");
                 menu.setImageUrl(imageUrl);
+                menu = menuRepository.save(menu);
             } catch (IOException e) {
                 throw new VchefApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload image.");
             }

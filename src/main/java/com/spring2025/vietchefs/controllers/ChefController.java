@@ -13,9 +13,10 @@ import com.spring2025.vietchefs.services.ExportService;
 import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.models.entity.Chef;
 import com.spring2025.vietchefs.utils.AppConstants;
+import com.spring2025.vietchefs.utils.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,26 +30,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/chefs")
 public class ChefController {
-    @Autowired
-    private ChefService chefService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private ReviewService reviewService;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
-    @Autowired
-    private StatisticsService statisticsService;
-    @Autowired
-    private AdvancedAnalyticsService advancedAnalyticsService;
-    @Autowired
-    private ExportService exportService;
+    private final ChefService chefService;
+    private final UserService userService;
+    private final ReviewService reviewService;
+    private final ChefRepository chefRepository;
+    private final BookingRepository bookingRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
+    private final StatisticsService statisticsService;
+    private final AdvancedAnalyticsService advancedAnalyticsService;
+    private final ExportService exportService;
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
     @PostMapping("/register/{userId}")
@@ -86,9 +79,8 @@ public class ChefController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('CHEF')")
     @PutMapping("/my-chef")
-    public ResponseEntity<ChefResponseDto> updateChef(@AuthenticationPrincipal UserDetails userDetails, @RequestBody ChefRequestDto chefRequestDto) {
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
-        return ResponseEntity.ok(chefService.updateChefBySelf(bto.getId(),chefRequestDto));
+    public ResponseEntity<ChefResponseDto> updateMyChef(@RequestBody ChefRequestDto chefRequestDto) {
+        return ResponseEntity.ok(chefService.updateChefBySelf(SecurityUtils.getCurrentUserId(), chefRequestDto));
     }
     @GetMapping("/{chefId}")
     public ResponseEntity<?> getChefById(@PathVariable Long chefId){

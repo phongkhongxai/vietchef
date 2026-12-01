@@ -1,6 +1,7 @@
 package com.spring2025.vietchefs.services.impl;
 
 import com.spring2025.vietchefs.models.entity.*;
+import com.spring2025.vietchefs.services.BookingReadAccess;
 import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.models.payload.dto.BookingDetailDto;
 import com.spring2025.vietchefs.models.payload.dto.BookingDetailItemRequestDto;
@@ -15,10 +16,10 @@ import com.spring2025.vietchefs.services.AvailabilityFinderService;
 import com.spring2025.vietchefs.services.BookingDetailService;
 import com.spring2025.vietchefs.services.ChefService;
 import com.spring2025.vietchefs.services.PaymentCycleService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -38,45 +39,28 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 @Service
+@RequiredArgsConstructor
 public class BookingDetailServiceImpl implements BookingDetailService {
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private PaymentCycleRepository paymentCycleRepository;
-    @Autowired
-    private BookingDetailItemRepository bookingDetailItemRepository;
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
-    @Autowired
-    private PaymentCycleService paymentCycleService;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private MenuRepository menuRepository;
-    @Autowired
-    private CalculateService calculateService;
-    @Autowired
-    private WalletRepository walletRepository;
-    @Autowired
-    private NotificationService notificationService;
-    @Autowired
-    private AvailabilityFinderService availabilityFinderService;
-    @Autowired
-    private ImageRepository imageRepository;
-    @Autowired
-    private ImageService imageService;
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
-    @Autowired
-    private ChefService chefService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final BookingRepository bookingRepository;
+    private final BookingReadAccess bookingReadAccess;
+    private final UserRepository userRepository;
+    private final PaymentCycleRepository paymentCycleRepository;
+    private final BookingDetailItemRepository bookingDetailItemRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
+    private final PaymentCycleService paymentCycleService;
+    private final ChefRepository chefRepository;
+    private final DishRepository dishRepository;
+    private final MenuRepository menuRepository;
+    private final CalculateService calculateService;
+    private final WalletRepository walletRepository;
+    private final NotificationService notificationService;
+    private final AvailabilityFinderService availabilityFinderService;
+    private final ImageRepository imageRepository;
+    private final ImageService imageService;
+    private final CustomerTransactionRepository customerTransactionRepository;
+    private final ChefService chefService;
+    private final ModelMapper modelMapper;
     private static final Logger log = LoggerFactory.getLogger(BookingDetailServiceImpl.class);
 
     @Override
@@ -155,9 +139,9 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public BookingDetailResponse getBookingDetailById(Long id) {
-        BookingDetail bookingDetail = bookingDetailRepository.findById(id)
-                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "BookingDetail not found"));
+        BookingDetail bookingDetail = bookingReadAccess.detail(id);
         BookingDetailResponse dto = modelMapper.map(bookingDetail, BookingDetailResponse.class);
         List<Image> images = imageService.getImagesByEntity("BOOKING_DETAIL", bookingDetail.getId());
         List<ImageDto> imageDtos = images.stream()
@@ -303,9 +287,9 @@ public class BookingDetailServiceImpl implements BookingDetailService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BookingDetailsResponse getBookingDetailByBooking(Long bookingId, int pageNo, int pageSize, String sortBy, String sortDir) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND,"Booking not found with id: "+ bookingId));
+        Booking booking = bookingReadAccess.booking(bookingId);
         Sort sort = sortDir.equalsIgnoreCase(Sort.Direction.ASC.name()) ? Sort.by(sortBy).ascending()
                 : Sort.by(sortBy).descending();
 
@@ -331,8 +315,7 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
     @Override
     public ReviewBookingDetailResponse calculateUpdatedBookingDetail(Long bookingDetailId, BookingDetailUpdateDto dto) {
-        BookingDetail bookingDetail = bookingDetailRepository.findById(bookingDetailId)
-                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "BookingDetail not found"));
+        BookingDetail bookingDetail = bookingReadAccess.detail(bookingDetailId);
         if(bookingDetail.getIsUpdated()){
             throw new VchefApiException(HttpStatus.BAD_REQUEST,"BookingDetail already updated.");
         }
@@ -385,7 +368,8 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         BigDecimal platformFee = cookingFee.multiply(BigDecimal.valueOf(0.25))  // 25% của cookingFee
                 .add(dishPrice.multiply(BigDecimal.valueOf(0.20))); // 20% của dishPrice
 
-        DistanceFeeResponse travelFeeResponse = calculateService.calculateTravelFee(chef.getAddress(), bookingDetail.getLocation());
+        DistanceFeeResponse travelFeeResponse = calculateService.calculateTravelFee(
+                chef, bookingDetail.getLocation(), bookingDetail.getBooking().getCustomer().getId());
         if(travelFeeResponse.getDistanceKm().compareTo(BigDecimal.valueOf(50))>0){
             throw new VchefApiException(HttpStatus.BAD_REQUEST,"Distance between you and chef cannot bigger than 50km.");
         }

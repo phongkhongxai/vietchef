@@ -20,8 +20,8 @@ import com.spring2025.vietchefs.services.impl.AzureBlobStorageService;
 import com.spring2025.vietchefs.utils.AppConstants;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.checkerframework.checker.units.qual.A;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,28 +36,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/admin")
 public class AdminController {
-    @Autowired
-    private ChefService chefService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private AzureBlobStorageService azureBlobStorageService;
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private BookingService bookingService;
-    @Autowired
-    private PaymentCycleService paymentCycleService;
-    @Autowired
-    private ReviewService reviewService;
-    @Autowired
-    private StatisticsService statisticsService;
-    @Autowired
-    private AdvancedAnalyticsService advancedAnalyticsService;
-    @Autowired
-    private ExportService exportService;
+    private final ChefService chefService;
+    private final UserService userService;
+    private final AzureBlobStorageService azureBlobStorageService;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final BookingService bookingService;
+    private final PaymentCycleService paymentCycleService;
+    private final ReviewService reviewService;
+    private final StatisticsService statisticsService;
+    private final AdvancedAnalyticsService advancedAnalyticsService;
+    private final ExportService exportService;
 
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('ADMIN')")

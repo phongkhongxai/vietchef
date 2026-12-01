@@ -1,6 +1,7 @@
 package com.spring2025.vietchefs.services.impl;
 
 import com.spring2025.vietchefs.models.entity.*;
+import com.spring2025.vietchefs.services.BookingReadAccess;
 import com.spring2025.vietchefs.models.entity.Package;
 import com.spring2025.vietchefs.models.exception.VchefApiException;
 import com.spring2025.vietchefs.models.payload.dto.*;
@@ -11,10 +12,11 @@ import com.spring2025.vietchefs.services.BookingDetailService;
 import com.spring2025.vietchefs.services.BookingService;
 import com.spring2025.vietchefs.services.ChefService;
 import com.spring2025.vietchefs.services.PaymentCycleService;
+import com.spring2025.vietchefs.utils.SecurityUtils;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,43 +35,27 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private PaypalService paypalService;
-    @Autowired
-    private BookingDetailItemRepository bookingDetailItemRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private DishRepository dishRepository;
-    @Autowired
-    private PaymentCycleRepository paymentCycleRepository;
-    @Autowired
-    private BookingDetailService bookingDetailService;
-    @Autowired
-    private CalculateService calculateService;
-    @Autowired
-    private MenuRepository menuRepository;
-    @Autowired
-    private PaymentCycleService paymentCycleService;
-    @Autowired
-    private PackageRepository packageRepository;
-    @Autowired
-    private WalletRepository walletRepository;
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
-    @Autowired
-    private NotificationService notificationService;
-    @Autowired
-    private ChefService chefService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final BookingRepository bookingRepository;
+    private final BookingReadAccess bookingReadAccess;
+    private final PaypalService paypalService;
+    private final BookingDetailItemRepository bookingDetailItemRepository;
+    private final UserRepository userRepository;
+    private final ChefRepository chefRepository;
+    private final DishRepository dishRepository;
+    private final PaymentCycleRepository paymentCycleRepository;
+    private final BookingDetailService bookingDetailService;
+    private final CalculateService calculateService;
+    private final MenuRepository menuRepository;
+    private final PaymentCycleService paymentCycleService;
+    private final PackageRepository packageRepository;
+    private final WalletRepository walletRepository;
+    private final CustomerTransactionRepository customerTransactionRepository;
+    private final NotificationService notificationService;
+    private final ChefService chefService;
+    private final ModelMapper modelMapper;
     private static final Logger log = LoggerFactory.getLogger(BookingServiceImpl.class);
 
 
@@ -177,12 +163,9 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BookingResponseDto getBookingById(Long id) {
-        Optional<Booking> booking = bookingRepository.findById(id);
-        if (booking.isEmpty()){
-            throw new VchefApiException(HttpStatus.NOT_FOUND, "Booking not found with id: "+ id);
-        }
-        return modelMapper.map(booking, BookingResponseDto.class);
+        return modelMapper.map(bookingReadAccess.booking(id), BookingResponseDto.class);
     }
 
     @Override
@@ -418,7 +401,7 @@ public class BookingServiceImpl implements BookingService {
                 .add(price2.multiply(BigDecimal.valueOf(0.20))); // 20% của dishPrice
 
             // 🔹 Tính phí di chuyển
-            DistanceFeeResponse price3Of = calculateService.calculateTravelFee(chef.getAddress(), detailDto.getLocation());
+            DistanceFeeResponse price3Of = calculateService.calculateTravelFee(chef, detailDto.getLocation(), SecurityUtils.getCurrentUserId());
             if(price3Of.getDistanceKm().compareTo(BigDecimal.valueOf(50))>0){
                 throw new VchefApiException(HttpStatus.BAD_REQUEST,"Distance between you and chef cannot bigger than 50km.");
             }
@@ -464,7 +447,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         //  Tính phí di chuyển
-        DistanceFeeResponse travelFeeResponse = calculateService.calculateTravelFee(chef.getAddress(), dto.getLocation());
+        DistanceFeeResponse travelFeeResponse = calculateService.calculateTravelFee(chef, dto.getLocation(), SecurityUtils.getCurrentUserId());
         if(travelFeeResponse.getDistanceKm().compareTo(BigDecimal.valueOf(50))>0){
             throw new VchefApiException(HttpStatus.BAD_REQUEST,"Distance between you and chef cannot bigger than 50km.");
         }
@@ -789,12 +772,10 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PaymentCycleResponse> getPaymentCyclesWithDetails(Long bookingId) {
-        // Tìm danh sách các PaymentCycle theo BookingId
+        Booking booking = bookingReadAccess.booking(bookingId);
         List<PaymentCycle> paymentCycles = paymentCycleRepository.findByBookingId(bookingId);
-
-            Booking booking = bookingRepository.findById(bookingId)
-        .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "Booking not found with id."));
         if (paymentCycles.isEmpty()) {
             throw new VchefApiException(HttpStatus.NOT_FOUND, "No PaymentCycles found for bookingId: " + bookingId);
         }

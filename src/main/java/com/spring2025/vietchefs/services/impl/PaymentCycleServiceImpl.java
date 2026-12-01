@@ -10,8 +10,8 @@ import com.spring2025.vietchefs.repositories.BookingDetailRepository;
 import com.spring2025.vietchefs.repositories.BookingRepository;
 import com.spring2025.vietchefs.repositories.PaymentCycleRepository;
 import com.spring2025.vietchefs.services.PaymentCycleService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -26,17 +26,13 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class PaymentCycleServiceImpl implements PaymentCycleService {
-    @Autowired
-    private PaymentCycleRepository paymentCycleRepository;
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private NotificationService notificationService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final PaymentCycleRepository paymentCycleRepository;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final BookingRepository bookingRepository;
+    private final NotificationService notificationService;
+    private final ModelMapper modelMapper;
 
     @Override
     public void createPaymentCycles(Booking booking) {

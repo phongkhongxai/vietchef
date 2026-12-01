@@ -6,9 +6,9 @@ import com.spring2025.vietchefs.models.payload.responseModel.PackageResponseDto;
 import com.spring2025.vietchefs.services.PackageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.builder.ToStringSummary;
 import org.modelmapper.internal.bytebuddy.build.Plugin;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/packages")
 public class PackageController {
-    @Autowired
-    private PackageService packageService;
+    private final PackageService packageService;
 
     @GetMapping
     public ResponseEntity<List<PackageResponseDto>> getAllPackages() {

@@ -4,6 +4,7 @@ package com.spring2025.vietchefs.controllers;
 
 import com.spring2025.vietchefs.models.payload.dto.LoginDto;
 import com.spring2025.vietchefs.models.payload.dto.SignupDto;
+import com.spring2025.vietchefs.models.payload.requestModel.GoogleLoginRequest;
 import com.spring2025.vietchefs.models.payload.requestModel.LogoutRequest;
 import com.spring2025.vietchefs.models.payload.requestModel.NewPasswordRequest;
 import com.spring2025.vietchefs.models.payload.requestModel.RefreshRequest;
@@ -13,6 +14,7 @@ import com.spring2025.vietchefs.models.payload.responseModel.AuthenticationRespo
 import com.spring2025.vietchefs.services.AuthService;
 import com.spring2025.vietchefs.services.impl.FacebookOAuth2Service;
 import com.spring2025.vietchefs.services.impl.GoogleOAuth2Service;
+import com.spring2025.vietchefs.services.impl.GoogleWebLoginService;
 import com.spring2025.vietchefs.services.impl.LogoutService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,9 +22,9 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -44,6 +46,7 @@ import java.util.Map;
 public class AuthController {
      AuthService authService;
      LogoutService logoutService;
+     GoogleWebLoginService googleWebLoginService;
     @PostMapping(value = {"/login", "/signin"})
     public ResponseEntity<AuthenticationResponse> login(@Valid @RequestBody LoginDto loginDto){
         AuthenticationResponse token = authService.login(loginDto);
@@ -105,18 +108,33 @@ public class AuthController {
         return new ResponseEntity<>(response, HttpStatus.OK);
 
     }
-//    @PostMapping("/google-login")
-//    public ResponseEntity<?> loginWithGoogle(@RequestParam String idToken) {
-//        try {
-//            AuthenticationResponse token = authService.authenticateWithGoogle(idToken);
-//            return ResponseEntity.ok(token);
-//        } catch (Exception e) {
-//            return ResponseEntity
-//                    .status(HttpStatus.UNAUTHORIZED)
-//                    .body(Map.of("message: " +e.getMessage(), "Authentication failed: Invalid Firebase token"));
-//        }
-//    }
-//
+    @PostMapping("/google-login")
+    public ResponseEntity<AuthenticationResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.authenticateWithGoogle(request.idToken(), request.expoToken()));
+    }
+
+    @PostMapping("/google/web/start")
+    public ResponseEntity<GoogleWebLoginService.StartResponse> startGoogleWebLogin() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(googleWebLoginService.start());
+    }
+
+    @GetMapping("/google/callback")
+    public ResponseEntity<Void> googleWebCallback(@RequestParam(required = false) String state,
+                                                  @RequestParam(required = false) String code,
+                                                  @RequestParam(required = false) String error) {
+        return ResponseEntity.status(HttpStatus.SEE_OTHER)
+                .location(googleWebLoginService.callback(state, code, error))
+                .cacheControl(CacheControl.noStore())
+                .header("Referrer-Policy", "no-referrer")
+                .build();
+    }
+
+    @PostMapping("/google/web/complete")
+    public ResponseEntity<AuthenticationResponse> completeGoogleWebLogin(
+            @Valid @RequestBody GoogleWebLoginService.CompleteRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(googleWebLoginService.complete(request));
+    }
+
 //    @PostMapping("/facebook-login")
 //    public ResponseEntity<?> loginWithFb(@RequestParam String idToken) {
 //        try {

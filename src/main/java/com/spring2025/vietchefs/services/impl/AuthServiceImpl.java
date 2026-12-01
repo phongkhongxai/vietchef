@@ -20,7 +20,9 @@ import com.spring2025.vietchefs.repositories.RoleRepository;
 import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.repositories.httpclient.OutboundIdentityClient;
 import com.spring2025.vietchefs.repositories.httpclient.OutboundUserClient;
+import com.spring2025.vietchefs.security.GoogleLoginTokenVerifier;
 import com.spring2025.vietchefs.security.JwtTokenProvider;
+import com.spring2025.vietchefs.security.VerifiedGoogleIdentity;
 import com.spring2025.vietchefs.services.AuthService;
 import com.spring2025.vietchefs.services.WalletService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,8 +31,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -49,6 +51,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
@@ -64,8 +67,10 @@ public class AuthServiceImpl implements AuthService {
     private final UserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final GoogleLoginTokenVerifier googleLoginTokenVerifier;
     private final ModelMapper modelMapper;
     private final WalletService walletService;
+    private final StringRedisTemplate redisTemplate;
     @Value("${app.jwt-refresh-expiration-seconds}")
     private long jwtRefreshExpiration;
     @Value("${outbound.identity.client-id}")
@@ -75,6 +80,7 @@ public class AuthServiceImpl implements AuthService {
     @Value("${outbound.identity.redirect-uri}")
     protected String REDIRECT_URI;
     protected String GRANT_TYPE = "authorization_code";
+
 
 
     @Override
@@ -97,17 +103,18 @@ public class AuthServiceImpl implements AuthService {
             userRepository.save(user);
         }
 
+        return issueSession(user);
+    }
+
+    private AuthenticationResponse issueSession(User user) {
         String accessToken = jwtTokenProvider.generateAccessToken(user);
-
-        String fullName = user.getFullName();
-
         revokeRefreshToken(user.getId());
         RefreshToken savedRefreshToken = createRefreshToken(user);
 
         return AuthenticationResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(savedRefreshToken.getToken())
-                .fullName(fullName)
+                .fullName(user.getFullName())
                 .build();
     }
 
@@ -122,60 +129,56 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthenticationResponse authenticateWithGoogle(String idToken) throws Exception {
-        // Xác thực idToken từ Firebase
-        FirebaseToken decodedToken = FirebaseAuth.getInstance().verifyIdToken(idToken);
-        String uid = decodedToken.getUid();
-        String email = decodedToken.getEmail();
+    @Transactional
+    public AuthenticationResponse authenticateWithGoogle(String idToken, String expoToken) {
+        return authenticateWithVerifiedGoogle(VerifiedGoogleIdentity.from(googleLoginTokenVerifier.verify(idToken)), expoToken);
+    }
 
-        if (email == null || uid == null) {
-            throw new Exception("Email or UID from Google is missing.");
-        }
-        // Nếu user đã tồn tại theo uid, dùng lại user
+    @Override
+    @Transactional
+    public AuthenticationResponse authenticateWithVerifiedGoogle(VerifiedGoogleIdentity identity, String expoToken) {
+        String uid = "google:" + identity.subject();
+        String email = identity.email().strip().toLowerCase(Locale.ROOT);
+        String hostedDomain = identity.hostedDomain();
+        boolean googleManagesEmail = email.endsWith("@gmail.com") || (hostedDomain != null && !hostedDomain.isBlank());
+
         User user = userRepository.findByUid(uid).orElse(null);
         if (user == null) {
-            // Nếu email đã tồn tại nhưng không cùng uid, báo lỗi (tránh bị override người khác)
-            if (userRepository.existsByEmail(email)) {
-                throw new VchefApiException(HttpStatus.BAD_REQUEST, "Email already exists with another account!");
+            user = userRepository.findByEmail(email).orElse(null);
+            if (user != null) {
+                boolean alreadyLinked = user.getUid() != null && !user.getUid().isBlank();
+                if (alreadyLinked || !user.isEmailVerified() || !googleManagesEmail) {
+                    throw new VchefApiException(HttpStatus.CONFLICT, "Email already belongs to another sign-in method. Sign in with your password.");
+                }
+            } else {
+                Role role = roleRepository.findByRoleName("CUSTOMER")
+                        .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "Default role not found."));
+                String username = generateUniqueUsername(email);
+                String name = identity.name();
+                user = User.builder()
+                        .email(email)
+                        .username(username)
+                        .fullName(name == null || name.isBlank() ? username : name)
+                        .avatarUrl(identity.picture())
+                        .emailVerified(true)
+                        .role(role)
+                        .dob(LocalDate.now())
+                        .gender("default")
+                        .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                        .build();
             }
-
-            // Lấy role mặc định cho người dùng Google
-            Role userRole = roleRepository.findByRoleName("CUSTOMER")
-                    .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "Default role not found."));
-
-            // Tạo user mới từ thông tin Google
-            user = User.builder()
-                    .uid(uid)
-                    .email(email)
-                    .fullName(decodedToken.getName() != null ? decodedToken.getName() : "Unknown")
-                    .avatarUrl(decodedToken.getPicture())
-                    .username(generateUniqueUsername(email))
-                    .emailVerified(true)
-                    .role(userRole)
-                    .dob(LocalDate.now())
-                    .gender("default")
-                    .password(passwordEncoder.encode(UUID.randomUUID().toString())) // Mật khẩu ngẫu nhiên
-                    .build();
-
-            userRepository.save(user);
         }
-        if (user.isBanned()) {
-            throw new VchefApiException(HttpStatus.FORBIDDEN, "User is banned.");
+
+        String roleName = user.getRole().getRoleName();
+        if (user.isBanned() || user.isDelete() || !Set.of("CUSTOMER", "CHEF").contains(roleName)) {
+            throw new VchefApiException(HttpStatus.FORBIDDEN, "This account cannot sign in to the VietChef app.");
         }
-        // Tạo token cho user
-        Authentication authentication = new UsernamePasswordAuthenticationToken(user.getEmail(), null);
-        String accessToken = jwtTokenProvider.generateAccessToken(user);
 
-        String fullName = user.getFullName();
-
-        revokeRefreshToken(user.getId());
-        RefreshToken savedRefreshToken = createRefreshToken(user);
-
-        return AuthenticationResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(savedRefreshToken.getToken())
-                .fullName(fullName)
-                .build();
+        user.setUid(uid);
+        if (expoToken != null && !expoToken.isBlank()) user.setExpoToken(expoToken);
+        user = userRepository.save(user);
+        walletService.createWallet(user.getId(), roleName);
+        return issueSession(user);
     }
 
     public AuthenticationResponse outboundAuthenticate(String code, String codeVerifier){
@@ -486,23 +489,31 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public String verifyEmailCode(String email, String code) {
+    public String verifyEmailCode(String email, String otp) {
+        String redisKey = "otp-verify:" + email;
+        String savedOtp = redisTemplate.opsForValue().get(redisKey);
+        if (savedOtp == null) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST ,"OTP is exprired."); // OTP timed out (10 mins)
+        }
+        if (!savedOtp.equals(otp)) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST,"OTP invalid."); // Wrong code
+        }
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new VchefApiException(HttpStatus.BAD_REQUEST, "User not found with this email."));
-
-        if (user.getVerificationCode() == null || !user.getVerificationCode().equals(code)) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Invalid verification code.");
-        }
-
-        if (user.getVerificationCodeExpiry().isBefore(LocalDateTime.now())) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Verification code has expired.");
-        }
-
         user.setEmailVerified(true);
-        user.setVerificationCode(null); // Clear the code after verification
-        user.setVerificationCodeExpiry(null);
+
+//        if (user.getVerificationCode() == null || !user.getVerificationCode().equals(otp)) {
+//            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Invalid verification code.");
+//        }
+//
+//        if (user.getVerificationCodeExpiry().isBefore(LocalDateTime.now())) {
+//            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Verification code has expired.");
+//        }
+//        user.setVerificationCode(null); // Clear the code after verification
+//        user.setVerificationCodeExpiry(null);
+
         userRepository.save(user);
-        walletService.createWallet(user.getId(), "CUSTOMER");
+        redisTemplate.delete(redisKey);
         return "Email verified successfully!";
     }
 
@@ -524,12 +535,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String resendVerificationCode(String email) {
+        if (redisTemplate.hasKey("otp-lock:" + email)) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST,"Send OTP too fast. Wait 1 minute please.");
+        }
+        redisTemplate.opsForValue().set("otp-lock:" + email, "lock", 1, TimeUnit.MINUTES);
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new VchefApiException(HttpStatus.BAD_REQUEST, "User not found with this email."));
-
         if (user.isEmailVerified()) {
             throw new VchefApiException(HttpStatus.BAD_REQUEST,"Email is already verified.");
         }
+        String redisKey = "otp-verify:" + email;
+        redisTemplate.delete(redisKey);
         emailVerificationService.sendVerificationCode(user);
         return "Verification code resent to your email.";
     }
@@ -539,7 +556,11 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new VchefApiException(HttpStatus.BAD_REQUEST, "User not found with this email."));
 
-        emailVerificationService.sendPasswordResetToken(user);
+        if (redisTemplate.hasKey("otp-lock:" + email)) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST,"Send OTP too fast. Wait 1 minute please.");
+        }
+        redisTemplate.opsForValue().set("otp-lock:" + email, "lock", 1, TimeUnit.MINUTES);
+        emailVerificationService.sendPasswordResetToken(user.getEmail());
         if(!user.isEmailVerified()){
             user.setEmailVerified(true);
             user.setVerificationCode(null);
@@ -552,19 +573,19 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String resetPassword(NewPasswordRequest newPasswordRequest) {
-        User user = userRepository.findByResetPasswordTokenAndEmail(newPasswordRequest.getToken(), newPasswordRequest.getEmail())
-                .orElseThrow(() -> new VchefApiException(HttpStatus.BAD_REQUEST, "Invalid or expired password reset token."));
+        String redisKey = "forgot-password:" + newPasswordRequest.getEmail();
+        String savedOtp = redisTemplate.opsForValue().get(redisKey);
 
-        if (user.getResetPasswordExpiry().isBefore(LocalDateTime.now())) {
-            throw new VchefApiException(HttpStatus.BAD_REQUEST, "Password reset token has expired.");
+        if (savedOtp == null || !savedOtp.equals(newPasswordRequest.getToken())) {
+            throw new VchefApiException(HttpStatus.BAD_REQUEST,"OTP is invalid.");
         }
 
-        // Update user's password
-        user.setPassword(passwordEncoder.encode(newPasswordRequest.getNewPassword()));
-        user.setResetPasswordToken(null); // Clear the reset token
-        user.setResetPasswordExpiry(null);
-        userRepository.save(user);
+        User user = userRepository.findByEmail(newPasswordRequest.getEmail())
+                .orElseThrow(() -> new VchefApiException(HttpStatus.NOT_FOUND, "User not found."));
 
+        user.setPassword(passwordEncoder.encode(newPasswordRequest.getNewPassword()));
+        userRepository.save(user);
+        redisTemplate.delete(redisKey);
         return "Password reset successfully!";
     }
 

@@ -1,7 +1,6 @@
 package com.spring2025.vietchefs.configs;
 
 import com.spring2025.vietchefs.services.ContentFilterService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,4 +20,4 @@ public class ProfanityWordInitializer {
             contentFilterService.initializeProfanityWordsIfEmpty();
         };
     }
-} 
+}

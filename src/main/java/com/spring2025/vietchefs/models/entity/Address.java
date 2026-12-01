@@ -31,6 +31,8 @@ public class Address {
     private Double latitude;
     @Column(nullable = true)
     private Double longitude;
+    @JsonIgnore
+    private Boolean coordinatesResolved;
     @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT false")
     private boolean isDeleted = false;
 }

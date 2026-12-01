@@ -11,6 +11,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,7 @@ import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RateLimitFilter extends OncePerRequestFilter {
     RateLimitService rateLimitService;
@@ -34,6 +36,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if(isSensitiveEndpoint(path)){
             String clientKey = clientKeyResolver.resolve(request);
             String baseKey = rateLimitKey.base(request.getMethod(), path, clientKey);
+            String ipAddress = request.getRemoteAddr();
+            String ipAddress1 = request.getHeader("X-Forwarded-For");
+            log.info("IP 1: {}", ipAddress);
+            log.info("IP 2: {}", ipAddress1);
 
             boolean allowed = rateLimitService.checkAndConsume(
                     baseKey,
@@ -59,6 +65,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private boolean isSensitiveEndpoint(String path) {
         return path.contains("/no-auth/login")
+                || path.equals("/no-auth/google/web/start")
+                || path.equals("/no-auth/google/web/complete")
                 || path.contains("/no-auth/register")
                 || path.contains("/no-auth/signin")
                 || path.contains("/no-auth/resend-code")

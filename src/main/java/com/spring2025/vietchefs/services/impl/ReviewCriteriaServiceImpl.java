@@ -7,7 +7,7 @@ import com.spring2025.vietchefs.models.payload.responseModel.ReviewCriteriaRespo
 import com.spring2025.vietchefs.repositories.ReviewCriteriaRepository;
 import com.spring2025.vietchefs.services.ReviewCriteriaService;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,14 +16,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewCriteriaServiceImpl implements ReviewCriteriaService {
 
     private final ReviewCriteriaRepository reviewCriteriaRepository;
-
-    @Autowired
-    public ReviewCriteriaServiceImpl(ReviewCriteriaRepository reviewCriteriaRepository) {
-        this.reviewCriteriaRepository = reviewCriteriaRepository;
-    }
 
     @PostConstruct
     public void init() {

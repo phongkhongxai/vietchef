@@ -4,7 +4,7 @@ import com.spring2025.vietchefs.models.payload.requestModel.AvailableTimeSlotReq
 import com.spring2025.vietchefs.models.payload.responseModel.AvailableTimeSlotResponse;
 import com.spring2025.vietchefs.services.AvailabilityFinderService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,11 +15,11 @@ import java.time.LocalTime;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/availability")
 public class AvailabilityFinderController {
 
-    @Autowired
-    private AvailabilityFinderService availabilityFinderService;
+    private final AvailabilityFinderService availabilityFinderService;
     
     
     /**

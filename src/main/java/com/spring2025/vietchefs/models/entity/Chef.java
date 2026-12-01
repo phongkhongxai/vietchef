@@ -1,5 +1,6 @@
 package com.spring2025.vietchefs.models.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -64,6 +65,8 @@ public class Chef {
 
     @Column(nullable = true)
     private Double longitude;
+    @JsonIgnore
+    private Boolean coordinatesResolved;
     @Column(nullable = false)
     private Integer reputationPoints = 100;
     @Column(nullable = true)

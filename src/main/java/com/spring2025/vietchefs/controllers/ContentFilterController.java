@@ -6,7 +6,7 @@ import com.spring2025.vietchefs.services.ContentFilterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,15 +18,11 @@ import java.util.Map;
 import java.util.Set;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/content-filter")
 public class ContentFilterController {
 
     private final ContentFilterService contentFilterService;
-
-    @Autowired
-    public ContentFilterController(ContentFilterService contentFilterService) {
-        this.contentFilterService = contentFilterService;
-    }
 
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('ADMIN')")

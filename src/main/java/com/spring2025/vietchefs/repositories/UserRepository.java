@@ -25,6 +25,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Boolean existsByEmail(String email);
     Boolean existsByPhone(String phone);
     Optional<User> findByEmail(String email);
+    boolean existsByIdAndIsBannedFalseAndIsDeleteFalse(Long id);
+
+    interface NotificationRecipient {
+        String getUsername();
+        String getPushToken();
+    }
+
+    @Query("""
+            SELECT u.username AS username, u.expoToken AS pushToken
+            FROM User u
+            WHERE u.isDelete = false AND u.isBanned = false
+                AND u.role.roleName IN ('CUSTOMER', 'CHEF')
+            """)
+    List<NotificationRecipient> findActiveAppNotificationRecipients();
+
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.role.roleName = 'ADMIN' AND u.isDelete = false
+                AND u.isBanned = false AND u.emailVerified = true
+            ORDER BY u.id ASC
+            """)
+    List<User> findActiveSupportAdmins(Pageable pageable);
 
     @Query(value = "SELECT * FROM users u WHERE u.is_delete = false and u.user_id = :userId", nativeQuery = true)
     User findExistUserById(Long userId);

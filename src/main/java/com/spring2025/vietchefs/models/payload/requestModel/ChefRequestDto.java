@@ -14,6 +14,8 @@ public class ChefRequestDto {
     private String bio;
     private String description;
     private String address;
+    private Double latitude;
+    private Double longitude;
     private String country;
     private BigDecimal price;
     private Integer maxServingSize;

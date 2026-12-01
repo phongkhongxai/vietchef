@@ -6,7 +6,10 @@ import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.utils.CodeGenerator;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -14,20 +17,25 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 @Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class EmailVerificationService {
-    @Autowired
-    private JavaMailSender mailSender;
+    JavaMailSender mailSender;
+    UserRepository userRepository;
+    StringRedisTemplate redisTemplate;
 
-    @Autowired
-    private UserRepository userRepository;
 
      @Async
     public void sendVerificationCode(User user) {
-        String code = CodeGenerator.generateVerificationCode();
-        user.setVerificationCode(code);
-        user.setVerificationCodeExpiry(LocalDateTime.now().plusMinutes(10)); // Code valid for 10 minutes
+        String otp = CodeGenerator.generateVerificationCode();
+        redisTemplate.opsForValue().set("otp-verify:" + user.getEmail(), otp, 10, TimeUnit.MINUTES);
+
+        //user.setVerificationCode(code);
+        //user.setVerificationCodeExpiry(LocalDateTime.now().plusMinutes(10)); // Code valid for 10 minutes
 
          try {
              MimeMessage message = mailSender.createMimeMessage();
@@ -56,7 +64,7 @@ public class EmailVerificationService {
                      "<p>Xin chào <strong>" + user.getFullName() + "</strong>,</p>" +
                      "<p>Cảm ơn bạn đã đăng ký tài khoản tại <strong>VietChefs</strong>.</p>" +
                      "<p>Để hoàn tất quá trình đăng ký, vui lòng sử dụng mã xác thực sau:</p>" +
-                     "<div class='code-box'>" + code + "</div>" +
+                     "<div class='code-box'>" + otp + "</div>" +
                      "<p>Mã này sẽ hết hạn sau <strong>10 phút</strong>. Vui lòng không chia sẻ mã này với bất kỳ ai.</p>" +
                      "<p>Nếu bạn không yêu cầu đăng ký, hãy bỏ qua email này.</p>" +
                      "<div class='footer'>Trân trọng,<br>Đội ngũ VietChefs 🧑‍🍳</div>" +
@@ -66,7 +74,6 @@ public class EmailVerificationService {
 
              helper.setText(content, true);
              mailSender.send(message);
-
          } catch (MessagingException e) {
              e.printStackTrace();
              throw new RuntimeException("Không thể gửi email xác thực.");
@@ -133,14 +140,21 @@ public class EmailVerificationService {
     }
 
     @Async
-    public void sendPasswordResetToken(User user) {
-        String token = CodeGenerator.generateVerificationCode();
-        user.setResetPasswordToken(token);
-        user.setResetPasswordExpiry(LocalDateTime.now().plusMinutes(15)); // Token valid for 15 minutes
-        userRepository.save(user);
+    public void sendPasswordResetToken(String emailUser) {
+        String redisKey = "forgot-password:" + emailUser;
+        redisTemplate.delete(redisKey);
+
+        // Generate 6-digit OTP
+        String otp = String.format("%06d", new Random().nextInt(999999));
+
+        // Store in Redis (Key prefix 'forgot-password:', 10-minute TTL)
+        redisTemplate.opsForValue().set("forgot-password:" + emailUser, otp, 10, TimeUnit.MINUTES);
+//        user.setResetPasswordToken(token);
+//        user.setResetPasswordExpiry(LocalDateTime.now().plusMinutes(15)); // Token valid for 15 minutes
+        //userRepository.save(user);
 
         // Send email with the reset token
-        sendEmailReset(user.getEmail(), token);
+        sendEmailReset(emailUser, otp);
     }
 
 

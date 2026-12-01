@@ -8,7 +8,7 @@ import com.spring2025.vietchefs.services.UserService;
 import com.spring2025.vietchefs.utils.AppConstants;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,17 +17,12 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/favorite-chefs")
 public class FavoriteChefController {
 
     private final FavoriteChefService favoriteChefService;
     private final UserService userService;
-
-    @Autowired
-    public FavoriteChefController(FavoriteChefService favoriteChefService, UserService userService) {
-        this.favoriteChefService = favoriteChefService;
-        this.userService = userService;
-    }
 
     @Operation(summary = "Add a chef to favorites")
     @PostMapping("/{userId}/chefs/{chefId}")

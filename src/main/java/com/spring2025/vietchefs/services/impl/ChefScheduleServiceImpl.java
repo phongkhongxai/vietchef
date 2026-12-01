@@ -14,8 +14,8 @@ import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.services.BookingConflictService;
 import com.spring2025.vietchefs.services.ChefScheduleService;
 import com.spring2025.vietchefs.utils.SecurityUtils;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ChefScheduleServiceImpl implements ChefScheduleService {
 
     // Các hằng số cho việc validation
@@ -36,23 +37,17 @@ public class ChefScheduleServiceImpl implements ChefScheduleService {
     private static final int MAX_SESSIONS_PER_DAY = 3;
     private static final int DAYS_TO_CHECK_FOR_BOOKINGS = 60; // Kiểm tra 60 ngày tới cho đơn hàng
 
-    @Autowired
-    private ChefScheduleRepository chefScheduleRepository;
+    private final ChefScheduleRepository chefScheduleRepository;
 
-    @Autowired
-    private ChefRepository chefRepository;
+    private final ChefRepository chefRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     
-    @Autowired
-    private BookingConflictService bookingConflictService;
+    private final BookingConflictService bookingConflictService;
 
-    @Autowired
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
-    @Autowired
-    private TimeZoneService timeZoneService;
+    private final TimeZoneService timeZoneService;
 
     @Override
     public ChefScheduleResponse getScheduleById(Long scheduleId) {

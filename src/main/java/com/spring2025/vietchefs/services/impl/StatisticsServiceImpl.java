@@ -9,7 +9,7 @@ import com.spring2025.vietchefs.models.payload.responseModel.UserStatisticsDto;
 import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.services.ReviewService;
 import com.spring2025.vietchefs.services.StatisticsService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -21,29 +21,22 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class StatisticsServiceImpl implements StatisticsService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     
-    @Autowired
-    private ChefRepository chefRepository;
+    private final ChefRepository chefRepository;
     
-    @Autowired
-    private BookingRepository bookingRepository;
-    @Autowired
-    private PaymentRepository paymentRepository;
+    private final BookingRepository bookingRepository;
+    private final PaymentRepository paymentRepository;
     
-    @Autowired
-    private CustomerTransactionRepository customerTransactionRepository;
+    private final CustomerTransactionRepository customerTransactionRepository;
     
-    @Autowired
-    private ChefTransactionRepository chefTransactionRepository;
-    @Autowired
-    private BookingDetailRepository bookingDetailRepository;
+    private final ChefTransactionRepository chefTransactionRepository;
+    private final BookingDetailRepository bookingDetailRepository;
     
-    @Autowired
-    private ReviewService reviewService;
+    private final ReviewService reviewService;
 
     @Override
     public AdminOverviewDto getAdminOverview() {

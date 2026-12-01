@@ -1,6 +1,6 @@
 package com.spring2025.vietchefs.services.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -10,6 +10,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class GoogleOAuth2Service {
 
     @Value("${oauth.google.client-id}")
@@ -21,8 +22,7 @@ public class GoogleOAuth2Service {
     @Value("${oauth.google.redirect-uri}")
     private String redirectUri;
 
-    @Autowired
-    private WebClient webClientBuilder;
+    private final WebClient webClientBuilder;
 
     public Map<String, Object> getUserInfoFromCode(String code) {
         // 1. Exchange code for token using WebClient

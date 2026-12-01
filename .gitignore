@@ -1,84 +1,51 @@
-
-HELP.md
-instructions/
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
+/target/
+/build/
+/out/
 /dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-# IntelliJ IDEA specific files
-.idea/
-*.iws
-*.iml
-*.ipr
-
-# Logs
-logs/
-*.log
-
-# Target folder (build output)
-target/
-build/
-!target/vietchefs-0.0.1-SNAPSHOT.jar
-
-# Dependency directories
-.mvn/
-.gradle/
-out/
-
-# Compiled class files
 *.class
-
-# Generated files
-*.war
 *.jar
+*.war
 *.ear
-
-# Spring Boot specific
-application.properties
-application.yml
-application-*.properties
-application-*.yml
-
-# Package managers
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+.vscode/
+.gradle/
+.settings/
+.classpath
+.project
+*.iml
+*.log
+/logs/
 node_modules/
-npm-debug.log
-yarn-error.log
-
-# OS files
 .DS_Store
 Thumbs.db
+HELP.md
+/instructions/
 
-# IDE-specific files
-*.swp
-*.swo
-*.bak
-*.tmp
-.cursorrules
+# Local credentials and overrides
+.env
+.env.*
+!.env.example
+/secrets/
+/config/application*.properties
+/config/application*.yml
+/config/application*.yaml
+/application.properties
+/application-*.properties
+!/application-example.properties
+/src/main/resources/application-*.properties
+/src/main/resources/application-*.yml
+/src/main/resources/application-*.yaml
+/src/main/resources/*firebase*.json
+/src/main/resources/keys/
+*.pem
+*.key
+*.p12
+*.jks
 
-# Test reports
-test-output/
+# Local runtime data and database dumps
+/data/
+/uploads/
+/docker/mysql/*.sql
+*.sql.gz
+/test-output/

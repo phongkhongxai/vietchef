@@ -10,8 +10,8 @@ import com.spring2025.vietchefs.repositories.ChefRepository;
 import com.spring2025.vietchefs.repositories.FavoriteChefRepository;
 import com.spring2025.vietchefs.repositories.UserRepository;
 import com.spring2025.vietchefs.services.FavoriteChefService;
+import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,24 +24,13 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class FavoriteChefServiceImpl implements FavoriteChefService {
 
     private final FavoriteChefRepository favoriteChefRepository;
     private final UserRepository userRepository;
     private final ChefRepository chefRepository;
     private final ModelMapper modelMapper;
-
-    @Autowired
-    public FavoriteChefServiceImpl(
-            FavoriteChefRepository favoriteChefRepository,
-            UserRepository userRepository,
-            ChefRepository chefRepository,
-            ModelMapper modelMapper) {
-        this.favoriteChefRepository = favoriteChefRepository;
-        this.userRepository = userRepository;
-        this.chefRepository = chefRepository;
-        this.modelMapper = modelMapper;
-    }
 
     @Override
     public FavoriteChefDto addFavoriteChef(Long userId, Long chefId) {

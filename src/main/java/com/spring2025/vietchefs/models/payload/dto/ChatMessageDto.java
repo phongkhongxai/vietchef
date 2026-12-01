@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Builder
 public class ChatMessageDto {
-    private Long id;
+    private String id;
     private String chatId;
     private String senderId;
     private String recipientId;

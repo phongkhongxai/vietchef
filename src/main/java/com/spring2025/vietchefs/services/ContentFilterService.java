@@ -5,7 +5,7 @@ import com.spring2025.vietchefs.models.exception.ResourceNotFoundException;
 import com.spring2025.vietchefs.models.payload.requestModel.ProfanityWordRequest;
 import com.spring2025.vietchefs.repositories.ProfanityWordRepository;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
  * Service xử lý việc lọc nội dung không phù hợp từ các bài đánh giá
  */
 @Service
+@RequiredArgsConstructor
 public class ContentFilterService {
     
     private final Set<String> profanityWords = new HashSet<>();
@@ -36,11 +37,6 @@ public class ContentFilterService {
     private final ProfanityWordRepository profanityWordRepository;
     private final ResourceLoader resourceLoader;
     
-    @Autowired
-    public ContentFilterService(ProfanityWordRepository profanityWordRepository, ResourceLoader resourceLoader) {
-        this.profanityWordRepository = profanityWordRepository;
-        this.resourceLoader = resourceLoader;
-    }
     
     /**
      * Khởi tạo danh sách từ ngữ từ database sau khi bean được tạo

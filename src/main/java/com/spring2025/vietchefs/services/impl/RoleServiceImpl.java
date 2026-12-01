@@ -4,21 +4,17 @@ import com.spring2025.vietchefs.models.entity.Role;
 import com.spring2025.vietchefs.models.exception.ResourceNotFoundException;
 import com.spring2025.vietchefs.repositories.RoleRepository;
 import com.spring2025.vietchefs.services.RoleService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
  * Implementation of the RoleService interface
  */
 @Service
+@RequiredArgsConstructor
 public class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
-
-    @Autowired
-    public RoleServiceImpl(RoleRepository roleRepository) {
-        this.roleRepository = roleRepository;
-    }
 
     /**
      * Gets role name by role ID

@@ -1,0 +1,173 @@
+{
+  "version": "vietchef-faq-v1",
+  "entries": [
+    {
+      "id": "about-vi",
+      "locale": "vi",
+      "question": "VietChef là gì?",
+      "aliases": [
+        "VietChef hoạt động như thế nào?"
+      ],
+      "answer": "VietChef kết nối khách hàng với đầu bếp. Bạn có thể xem hồ sơ, món ăn và thực đơn của đầu bếp, rồi đặt lịch nấu theo nhu cầu.",
+      "source": "Trang chủ và hồ sơ đầu bếp"
+    },
+    {
+      "id": "about-en",
+      "locale": "en",
+      "question": "What is VietChef?",
+      "aliases": [
+        "How does VietChef work?"
+      ],
+      "answer": "VietChef connects customers with chefs. You can view chef profiles, dishes, and menus, then book a cooking session.",
+      "source": "Trang chủ và hồ sơ đầu bếp"
+    },
+    {
+      "id": "single-vi",
+      "locale": "vi",
+      "question": "Hướng dẫn đặt lịch một buổi",
+      "aliases": [
+        "Đặt lịch một buổi như thế nào?",
+        "Cách đặt lịch một buổi"
+      ],
+      "answer": "Mở hồ sơ đầu bếp, chọn đặt lịch một buổi, chọn địa chỉ, ngày giờ và món ăn. Kiểm tra báo giá trước khi tạo đơn, sau đó thanh toán từ ví VietChef theo hướng dẫn của đơn.",
+      "source": "BookingServiceImpl.createSingleBooking, paymentBooking"
+    },
+    {
+      "id": "single-en",
+      "locale": "en",
+      "question": "Guide to booking a single session",
+      "aliases": [
+        "How do I book a single session?",
+        "How do I make a one-time booking?"
+      ],
+      "answer": "Open a chef profile, choose a single session, select the address, date, time, and dishes. Review the quote before creating the booking, then pay from your VietChef wallet as instructed on the booking.",
+      "source": "BookingServiceImpl.createSingleBooking, paymentBooking"
+    },
+    {
+      "id": "long-term-vi",
+      "locale": "vi",
+      "question": "Hướng dẫn đặt lịch dài hạn",
+      "aliases": [
+        "Đặt lịch dài hạn như thế nào?",
+        "Cách đặt lịch dài hạn"
+      ],
+      "answer": "Bạn cần hoàn thành ít nhất một booking một buổi với cùng đầu bếp. Chọn gói dài hạn mà đầu bếp cung cấp, chọn lịch cho các buổi, rồi kiểm tra báo giá và hướng dẫn thanh toán trong đơn.",
+      "source": "BookingServiceImpl.createLongtermBooking"
+    },
+    {
+      "id": "long-term-en",
+      "locale": "en",
+      "question": "Guide to booking long-term",
+      "aliases": [
+        "How do I make a long-term booking?"
+      ],
+      "answer": "You must have completed at least one single-session booking with the same chef. Select a long-term package offered by the chef, choose the session dates, then check the quote and payment instructions in the booking.",
+      "source": "BookingServiceImpl.createLongtermBooking"
+    },
+    {
+      "id": "fees-vi",
+      "locale": "vi",
+      "question": "Phí booking được tính như thế nào?",
+      "aliases": [
+        "Cách tính phí đặt lịch",
+        "Phí đặt lịch gồm những gì?"
+      ],
+      "answer": "Màn báo giá cho biết các khoản phí nấu, món ăn, di chuyển và tổng tiền. Tổng tiền phụ thuộc vào đầu bếp, món đã chọn và địa chỉ nấu. Hãy xem báo giá cho lựa chọn của bạn trước khi đặt.",
+      "source": "BookingServiceImpl.calculateFinalPriceForSingleBooking, calculateFinalPriceForLongTermBooking"
+    },
+    {
+      "id": "fees-en",
+      "locale": "en",
+      "question": "How are booking fees calculated?",
+      "aliases": [
+        "What is included in the booking price?"
+      ],
+      "answer": "The quote shows cooking, food, travel, and the total. The total depends on the chef, selected dishes, and cooking address. Review the quote for your selections before booking.",
+      "source": "BookingServiceImpl.calculateFinalPriceForSingleBooking, calculateFinalPriceForLongTermBooking"
+    },
+    {
+      "id": "deposit-vi",
+      "locale": "vi",
+      "question": "Đặt cọc booking dài hạn như thế nào?",
+      "aliases": [
+        "Cách đặt cọc booking dài hạn",
+        "Cách thanh toán booking dài hạn"
+      ],
+      "answer": "Mở booking dài hạn để xem số tiền đặt cọc và các kỳ thanh toán. Thanh toán theo hướng dẫn của đơn bằng số dư ví VietChef. Trạng thái booking quyết định thao tác thanh toán tiếp theo.",
+      "source": "BookingServiceImpl.depositBooking, payForPaymentCycle"
+    },
+    {
+      "id": "deposit-en",
+      "locale": "en",
+      "question": "How do I pay the long-term booking deposit?",
+      "aliases": [
+        "How do I pay for a long-term booking?"
+      ],
+      "answer": "Open the long-term booking to view the deposit and payment cycles. Follow the booking instructions to pay with your VietChef wallet balance. The booking status determines the next payment action.",
+      "source": "BookingServiceImpl.depositBooking, payForPaymentCycle"
+    },
+    {
+      "id": "cancel-vi",
+      "locale": "vi",
+      "question": "Hủy booking và hoàn tiền như thế nào?",
+      "aliases": [
+        "Cách hủy booking",
+        "Cách hủy đặt lịch"
+      ],
+      "answer": "Mở chi tiết booking để kiểm tra thao tác hủy và thông tin trong đơn. Khả năng hủy và hoàn tiền phụ thuộc vào loại booking, trạng thái, các khoản đã trả và ngày phục vụ. Nếu cần xác nhận cho một đơn cụ thể, hãy liên hệ hỗ trợ.",
+      "source": "BookingServiceImpl.cancelSingleBooking, cancelLongTermBooking2"
+    },
+    {
+      "id": "cancel-en",
+      "locale": "en",
+      "question": "How do cancellations and refunds work?",
+      "aliases": [
+        "How do I cancel a booking?"
+      ],
+      "answer": "Open the booking details to check the cancellation action and booking information. Cancellation and refunds depend on the booking type, status, amounts paid, and session date. Contact support to check an individual booking.",
+      "source": "BookingServiceImpl.cancelSingleBooking, cancelLongTermBooking2"
+    },
+    {
+      "id": "top-up-vi",
+      "locale": "vi",
+      "question": "Nạp tiền vào ví như thế nào?",
+      "aliases": [
+        "Cách nạp tiền vào ví",
+        "Ví VietChef nạp tiền bằng gì?"
+      ],
+      "answer": "Mở Ví VietChef, chọn Nạp tiền và nhập số tiền. Tiếp tục thanh toán qua PayPal, sau đó mở lại ví để kiểm tra số dư và lịch sử giao dịch.",
+      "source": "PaymentController, PaypalService"
+    },
+    {
+      "id": "top-up-en",
+      "locale": "en",
+      "question": "How do I top up my wallet?",
+      "aliases": [
+        "How can I add money to my VietChef wallet?"
+      ],
+      "answer": "Open the VietChef wallet, select Top up, and enter the amount. Continue with PayPal, then reopen your wallet to check the balance and transaction history.",
+      "source": "PaymentController, PaypalService"
+    },
+    {
+      "id": "withdraw-vi",
+      "locale": "vi",
+      "question": "Rút tiền từ ví như thế nào?",
+      "aliases": [
+        "Cách rút tiền từ ví",
+        "Cách gửi yêu cầu rút tiền"
+      ],
+      "answer": "Mở Ví VietChef và gửi yêu cầu rút tiền theo hướng dẫn. Yêu cầu mới ở trạng thái chờ duyệt. Bạn có thể kiểm tra trạng thái trong danh sách yêu cầu rút tiền.",
+      "source": "WalletRequestServiceImpl.createWithdrawalRequest, approveRequest"
+    },
+    {
+      "id": "withdraw-en",
+      "locale": "en",
+      "question": "How do I withdraw money from my wallet?",
+      "aliases": [
+        "How do I submit a withdrawal request?"
+      ],
+      "answer": "Open the VietChef wallet and follow the instructions to submit a withdrawal request. A new request is pending approval. You can check its status in your withdrawal requests.",
+      "source": "WalletRequestServiceImpl.createWithdrawalRequest, approveRequest"
+    }
+  ]
+}

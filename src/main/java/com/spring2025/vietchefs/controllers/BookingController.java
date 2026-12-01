@@ -13,13 +13,12 @@ import com.spring2025.vietchefs.services.UserService;
 import com.spring2025.vietchefs.utils.AppConstants;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,17 +27,13 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/bookings")
 public class BookingController {
-    @Autowired
-    private BookingService bookingService;
-
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private PaymentCycleService paymentCycleService;
-    @Autowired
-    private BookingDetailService bookingDetailService;
+    private final BookingService bookingService;
+    private final UserService userService;
+    private final PaymentCycleService paymentCycleService;
+    private final BookingDetailService bookingDetailService;
     @SecurityRequirement(name = "Bearer Authentication")
     @Operation(
             summary = "Lấy danh sách đơn đặt của người dùng hiện tại. (ví dụ: PENDING, PAID, CONFIRMED, CANCELED, COMPLETED)"
@@ -46,13 +41,16 @@ public class BookingController {
     @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping("/my-bookings")
     public BookingsResponse getBookingsMySelf(
-           @AuthenticationPrincipal UserDetails userDetails,
            @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "pageNo", defaultValue = AppConstants.DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = AppConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize,
             @RequestParam(value = "sortBy", defaultValue = AppConstants.DEFAULT_SORT_BY, required = false) String sortBy,
             @RequestParam(value = "sortDir", defaultValue = AppConstants.DEFAULT_SORT_DIRECTION, required = false) String sortDir){
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         if (status != null && !status.isEmpty()) {
             List<String> statusList = switch (status.toUpperCase()) {
                 case "PENDING" -> List.of("PENDING", "PENDING_FIRST_CYCLE");
@@ -73,13 +71,16 @@ public class BookingController {
     @PreAuthorize("hasRole('CHEF')")
     @GetMapping("/chefs/my-bookings")
     public BookingsResponse getBookingsChefSelf(
-            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "pageNo", defaultValue = AppConstants.DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = AppConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize,
             @RequestParam(value = "sortBy", defaultValue = AppConstants.DEFAULT_SORT_BY, required = false) String sortBy,
             @RequestParam(value = "sortDir", defaultValue = AppConstants.DEFAULT_SORT_DIRECTION, required = false) String sortDir){
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         if (status != null && !status.isEmpty()) {
             List<String> statusList = switch (status.toUpperCase()) {
                 case "PAID" -> List.of("PAID","DEPOSITED","PAID_FIRST_CYCLE");
@@ -95,13 +96,16 @@ public class BookingController {
     @PreAuthorize("hasRole('CHEF')")
     @GetMapping("/booking-details/chefs")
     public BookingDetailsResponse getBookingDetailOfChef(
-            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "pageNo", defaultValue = AppConstants.DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = AppConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize,
             @RequestParam(value = "sortBy", defaultValue = AppConstants.DEFAULT_SORT_BY, required = false) String sortBy,
             @RequestParam(value = "sortDir", defaultValue = AppConstants.DEFAULT_SORT_DIRECTION, required = false) String sortDir){
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         if (status != null && !status.isEmpty()) {
             List<String> statusList = List.of(status.toUpperCase());
             return bookingDetailService.getBookingDetailsByChefStatus(bto.getId(), statusList, pageNo, pageSize, sortBy, sortDir);
@@ -112,13 +116,16 @@ public class BookingController {
     @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping("/booking-details/user")
     public BookingDetailsResponse getBookingDetailOfUser(
-            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "pageNo", defaultValue = AppConstants.DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = AppConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize,
             @RequestParam(value = "sortBy", defaultValue = AppConstants.DEFAULT_SORT_BY, required = false) String sortBy,
             @RequestParam(value = "sortDir", defaultValue = AppConstants.DEFAULT_SORT_DIRECTION, required = false) String sortDir){
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         if (status != null && !status.isEmpty()) {
             List<String> statusList = List.of(status.toUpperCase());
             return bookingDetailService.getBookingDetailsByCustomerStatus(bto.getId(), statusList, pageNo, pageSize, sortBy, sortDir);
@@ -127,7 +134,6 @@ public class BookingController {
         }
     }
     @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN') or hasRole('CHEF')")
     @GetMapping("/{bookingId}")
     public ResponseEntity<?> getBookingById(@PathVariable Long bookingId){
         BookingResponseDto dto = bookingService.getBookingById(bookingId);
@@ -144,8 +150,12 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/{bookingId}/payment")
-    public ResponseEntity<?> paySingleBooking(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long bookingId) {
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+    public ResponseEntity<?> paySingleBooking(@PathVariable Long bookingId) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.paymentBooking(bookingId, bto.getId());
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
 
@@ -154,10 +164,13 @@ public class BookingController {
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/{bookingId}/deposit")
     public ResponseEntity<ApiResponse<BookingResponseDto>> depositBooking(
-            @AuthenticationPrincipal UserDetails userDetails,
             @PathVariable Long bookingId) {
 
-        UserDto user = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto user = userService.getProfileUserByUsernameOrEmail(username, username);
         ApiResponse<BookingResponseDto> response = bookingService.depositBooking(bookingId, user.getId());
 
         if (!response.isSuccess()) {
@@ -179,8 +192,12 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CHEF')")
     @PutMapping("/{bookingId}/confirm")
-    public ResponseEntity<?> confirmBooking(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long bookingId) {
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+    public ResponseEntity<?> confirmBooking(@PathVariable Long bookingId) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.updateBookingStatusConfirm(bookingId, bto.getId(),true);
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
 
@@ -188,8 +205,12 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CHEF')")
     @PutMapping("/{bookingId}/reject")
-    public ResponseEntity<?> rejectBooking(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long bookingId) {
-        UserDto bto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(),userDetails.getUsername());
+    public ResponseEntity<?> rejectBooking(@PathVariable Long bookingId) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto bto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.updateBookingStatusConfirm(bookingId, bto.getId(),false);
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
 
@@ -245,7 +266,6 @@ public class BookingController {
         return new ResponseEntity<>(bookingDetailDto, HttpStatus.OK);
     }
     @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
     @GetMapping("/{bookingId}/payment-cycles")
     public ResponseEntity<?> getPaymentCyclesWithDetails(@PathVariable Long bookingId) {
         List<PaymentCycleResponse> paymentCycles = bookingService.getPaymentCyclesWithDetails(bookingId);
@@ -261,9 +281,13 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/payment-cycles/{paymentCycleId}/pay")
-    public ResponseEntity<?> payForPaymentCycle(@AuthenticationPrincipal UserDetails userDetails,
+    public ResponseEntity<?> payForPaymentCycle(
                                                 @PathVariable Long paymentCycleId) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         PaymentCycleResponse paymentResponse = bookingService.payForPaymentCycle(paymentCycleId, userDto.getId());
         return new ResponseEntity<>(paymentResponse, HttpStatus.OK);
     }
@@ -271,32 +295,48 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER')")
     @PutMapping("/single/cancel/{bookingid}")
-    public ResponseEntity<?> cancelSingleBookingFromCustomer(@PathVariable Long bookingid, @AuthenticationPrincipal UserDetails userDetails) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+    public ResponseEntity<?> cancelSingleBookingFromCustomer(@PathVariable Long bookingid) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.cancelSingleBooking(bookingid,userDto.getId());
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
     }
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER')")
     @PutMapping("/long-term/cancel/{bookingid}")
-    public ResponseEntity<?> cancelLongTermBookingFromCustomer(@PathVariable Long bookingid, @AuthenticationPrincipal UserDetails userDetails) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+    public ResponseEntity<?> cancelLongTermBookingFromCustomer(@PathVariable Long bookingid) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.cancelLongTermBooking2(bookingid,userDto.getId());
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
     }
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CHEF')")
     @PutMapping("/single/cancel-chef/{bookingid}")
-    public ResponseEntity<?> cancelSingleBookingFromChef(@PathVariable Long bookingid, @AuthenticationPrincipal UserDetails userDetails) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+    public ResponseEntity<?> cancelSingleBookingFromChef(@PathVariable Long bookingid) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.cancelSingleBookingFromChef(bookingid,userDto.getId());
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
     }
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CHEF')")
     @PutMapping("/long-term/cancel-chef/{bookingid}")
-    public ResponseEntity<?> cancelLongTermBookingFromChef(@PathVariable Long bookingid, @AuthenticationPrincipal UserDetails userDetails) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+    public ResponseEntity<?> cancelLongTermBookingFromChef(@PathVariable Long bookingid) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingResponseDto bookingResponseDto = bookingService.cancelLongTermBookingFromChef(bookingid,userDto.getId());
         return new ResponseEntity<>(bookingResponseDto, HttpStatus.OK);
     }
@@ -311,17 +351,25 @@ public class BookingController {
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CHEF')")
     @PutMapping(value = "/booking-details/{bookingDetailId}/complete-chef", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> updateWaitingCustomer(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long bookingDetailId, @RequestParam("files") List<MultipartFile> files, @RequestParam(value = "chefLat") Double chefLat,
+    public ResponseEntity<?> updateWaitingCustomer(@PathVariable Long bookingDetailId, @RequestParam("files") List<MultipartFile> files, @RequestParam(value = "chefLat") Double chefLat,
                                                    @RequestParam(value = "chefLng") Double chefLng) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingDetailDto bookingDetail = bookingDetailService.updateStatusBookingDetailWatingCompleted(bookingDetailId, userDto.getId(), files, chefLat, chefLng);
         return new ResponseEntity<>(bookingDetail, HttpStatus.OK);
     }
     @SecurityRequirement(name = "Bearer Authentication")
     @PreAuthorize("hasRole('CUSTOMER')")
     @PutMapping("/booking-details/{bookingDetailId}/complete-customer")
-    public ResponseEntity<?> completeBookingDetailFromCustomer(@AuthenticationPrincipal UserDetails userDetails,@PathVariable Long bookingDetailId) {
-        UserDto userDto = userService.getProfileUserByUsernameOrEmail(userDetails.getUsername(), userDetails.getUsername());
+    public ResponseEntity<?> completeBookingDetailFromCustomer(@PathVariable Long bookingDetailId) {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+        UserDto userDto = userService.getProfileUserByUsernameOrEmail(username, username);
         BookingDetailDto bookingDetail = bookingDetailService.confirmBookingCompletionByCustomer(bookingDetailId, userDto.getId());
         return new ResponseEntity<>(bookingDetail, HttpStatus.OK);
     }

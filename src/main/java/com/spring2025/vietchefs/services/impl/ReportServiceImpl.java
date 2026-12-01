@@ -14,9 +14,9 @@ import com.spring2025.vietchefs.repositories.*;
 import com.spring2025.vietchefs.services.BookingDetailService;
 import com.spring2025.vietchefs.services.ChefService;
 import com.spring2025.vietchefs.services.ReportService;
+import lombok.RequiredArgsConstructor;
 import org.checkerframework.checker.units.qual.A;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,29 +30,18 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService{
-    @Autowired
-    private ReportRepository reportRepository;
-    @Autowired
-
-    private UserRepository userRepository;
-    @Autowired
-    private ReviewRepository reviewRepository;
-    @Autowired
-
-    private BookingDetailRepository bookingDetailRepository;
-    @Autowired
-    private ChefRepository chefRepository;
-    @Autowired
-    private ChefService chefService;
-    @Autowired
-    private ImageService imageService;
-    @Autowired
-    private NotificationService notificationService;
-    @Autowired
-    private BookingDetailService bookingDetailService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final ReportRepository reportRepository;
+    private final UserRepository userRepository;
+    private final ReviewRepository reviewRepository;
+    private final BookingDetailRepository bookingDetailRepository;
+    private final ChefRepository chefRepository;
+    private final ChefService chefService;
+    private final ImageService imageService;
+    private final NotificationService notificationService;
+    private final BookingDetailService bookingDetailService;
+    private final ModelMapper modelMapper;
 
     @Override
     public ReportDto createReportWithChefNoShow(Long reporterId, ReportRequest request) {
